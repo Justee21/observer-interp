@@ -7,7 +7,7 @@ command -v uv >/dev/null || pip install -q uv
 [ -d /workspace/venv ] || uv venv /workspace/venv --python 3.12
 source /workspace/venv/bin/activate
 uv pip install vllm
-uv pip install -e ./introspective-oversight -e . flash-linear-attention causal-conv1d --no-build-isolation
+uv pip install -e ./introspective-oversight -e . flash-linear-attention
 python - <<'PY'
 import torch, transformers, peft, vllm
 print("torch", torch.__version__, "cuda", torch.cuda.is_available(), torch.cuda.get_device_name(0))
