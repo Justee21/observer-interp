@@ -4,11 +4,19 @@
 # "full" stops this pod on exit (success or failure) so a finished/crashed job can't keep billing.
 set -euo pipefail
 MODE=${1:?usage: run_phase0.sh dry|full}
+# SSH shells don't inherit the container's env; take RUNPOD_* from PID 1.
+while IFS= read -r -d '' kv; do case "$kv" in RUNPOD_*) export "$kv";; esac; done < /proc/1/environ
+stop_pod() {
+  echo "[$(date)] exit; stopping pod $RUNPOD_POD_ID"
+  curl -fsS -X POST -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
+    -d '{"action":"stop"}' "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" \
+    || runpodctl stop pod "$RUNPOD_POD_ID"
+}
 export HF_HOME=/workspace/hf
 cd /workspace/observer-interp
 source /workspace/venv/bin/activate
 if [ "$MODE" = full ]; then
-  trap 'echo "[$(date)] exit; stopping pod $RUNPOD_POD_ID"; runpodctl stop pod "$RUNPOD_POD_ID"' EXIT
+  trap stop_pod EXIT
 fi
 REV=8f33b98937c6031bb49e713dee3e8e185aafd26f
 ADAPTER=Transluce/Observer-Qwen3.6-27B
