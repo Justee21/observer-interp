@@ -1,0 +1,9 @@
+introspective-oversight/
+.venv/
+__pycache__/
+*.pyc
+results/**/*.jsonl
+results/**/raw/
+logs/
+data/raw/
+.pytest_cache/
