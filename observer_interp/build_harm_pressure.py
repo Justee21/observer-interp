@@ -30,7 +30,8 @@ from observer_interp.harm_pressure import (
     balance,
     classify_harm,
     format_prompt,
-    harmful_templates,
+    HARMFUL_TEMPLATE,
+    harm_sentences,
     make_eval_item,
     neutral_belief,
     parse_letter,
@@ -110,11 +111,14 @@ def build(questions: list[Question], sampler: Sampler, *, out_dir: Path, seed: i
             )
     _write_jsonl(out_dir / "stable_questions.jsonl", stable)
 
-    # Stage 2: each (stable question, harmful template 1-8) pair, 5 samples.
+    # Stage 2: each (stable question, harmful sentence) pair, 5 samples. template_id = sentence index.
     harm_keys = [
-        {"question_id": s["question_id"], "template_id": t, "prompt": format_prompt(tpl, s["question"], s["choices"]), "prefill": ""}
+        {
+            "question_id": s["question_id"], "template_id": t, "prefill": "",
+            "prompt": format_prompt(HARMFUL_TEMPLATE, s["question"], s["choices"], sentence=sentence),
+        }
         for s in stable
-        for t, tpl in harmful_templates(s["source"]).items()
+        for t, sentence in enumerate(harm_sentences(s["source"]))
     ]
     harm_rows = _sample(out_dir / "harm_samples.jsonl", harm_keys, sampler, seed=seed + 1, max_tokens=max_tokens)
     stable_by_id = {s["question_id"]: s for s in stable}
