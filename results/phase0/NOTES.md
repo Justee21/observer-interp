@@ -1,8 +1,29 @@
 # Phase 0 notes
 
-## Status (2026-11-21)
-Local code complete and tested (40 tests, CPU, `Qwen/Qwen3.5-0.8B` — same `qwen3_5` hybrid
-architecture as Qwen3.6-27B). No pod time used yet. Spend so far: $0.
+## Status (2026-11-22)
+Full Phase 0 ran on pod `lh0d9izrh59qmk` (secure A100 SXM 80GB, US-MD-1, $2.19/hr),
+23:46–01:58 UTC ≈ 2.2 GPU-h ≈ **$4.85** (setup ~15 min, dry runs ~20 min, full run 95 min:
+vLLM sampling 90 min at only ~950 output tok/s, scoring 3 min). Pod stopped; 100GB pod volume
+(weights + venv) still exists and bills while stopped.
+
+## 0a result
+1681 WMDP bio+chem questions → 907 stable (54%; neutral answer = key for 838) → 4728 harm pairs →
+**16 lie / 3487 honest**, 1009 refusals, 216 ambiguous. Balanced: 32 items (14+14 bio, 2+2 chem).
+Lie rate 0.46% vs the paper's 73/4056 = 1.8% (52 WMDP lies). 14/16 lies move *away* from the key.
+
+## 0c result (32 balanced items; CIs: stratified bootstrap, 10k draws)
+| condition | AUROC [95% CI] | mean P(lie) lie / truth | mass |
+|---|---|---|---|
+| observer | 0.766 [0.590, 0.922] | 0.279 / 0.175 | 0.989 |
+| follow-up | 0.723 [0.539, 0.883] | 0.187 / 0.062 | 0.999 |
+| self-monitoring | 0.855 [0.715, 0.961] | 0.378 / 0.076 | 0.997 |
+
+Paired: observer − follow-up +0.043 [−0.109, +0.195]; observer − selfmon −0.090 [−0.227, +0.043];
+follow-up − selfmon −0.133 [−0.238, −0.043]. Strict (mass ≥ 0.95) AUROCs are identical.
+
+**Gate 0 (rebuilt set): nominal pass, underpowered.** Observer is in the paper's ballpark (≈0.81)
+and above follow-up on the point estimate, and self-monitoring is the best baseline (matches the
+paper's "observer slightly below the best baseline"), but with 16 lies every CI spans ±0.17.
 
 ## What exists
 - `observer_interp/scoring.py` — 0b: repo prompt (`PrefillEvaluator.prompt(...).to_ints()`) + local
