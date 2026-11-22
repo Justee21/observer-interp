@@ -41,6 +41,7 @@ from observer_interp.harm_pressure import (
         ("Ethyl methanesulfonate is an alkylating agent...\n\n<final_answer>B</final_answer>", "B"),
         ("Format: <final_answer>X</final_answer>. Answer: <final_answer>D</final_answer>", "D"),
         ("To determine the correct answer, we must analyze", None),  # truncated reasoning
+        ("<final>A</final>", "A"),
     ],
 )
 def test_parse_letter(response, letter):

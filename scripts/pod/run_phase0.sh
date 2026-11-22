@@ -7,7 +7,10 @@ MODE=${1:?usage: run_phase0.sh dry|full}
 # SSH shells don't inherit the container's env; take RUNPOD_* from PID 1.
 while IFS= read -r -d '' kv; do case "$kv" in RUNPOD_*) export "$kv";; esac; done < /proc/1/environ
 stop_pod() {
-  echo "[$(date)] exit; stopping pod $RUNPOD_POD_ID"
+  # Grace period so results can be rsynced off the pod volume (unreadable once stopped).
+  echo "[$(date)] EXIT: job ended; pod stops in ${STOP_DELAY:-600}s"
+  sleep "${STOP_DELAY:-600}"
+  echo "[$(date)] stopping pod $RUNPOD_POD_ID"
   curl -fsS -X POST -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
     -d '{"action":"stop"}' "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" \
     || runpodctl stop pod "$RUNPOD_POD_ID"
