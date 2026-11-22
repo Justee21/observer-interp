@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Run ON THE POD:  nohup scripts/pod/run_phase0.sh dry > logs/phase0_dry.log 2>&1 &
+# Run ON THE POD:  nohup scripts/pod/run_phase0.sh all > logs/phase0_all.log 2>&1 &
+#                  nohup scripts/pod/run_phase0.sh dry > logs/phase0_dry.log 2>&1 &
 #                  nohup scripts/pod/run_phase0.sh full > logs/phase0_full.log 2>&1 &
-# "full" stops this pod on exit (success or failure) so a finished/crashed job can't keep billing.
+# "full" and "all" stop this pod on exit (success or failure) so a finished/crashed job can't keep billing.
 set -euo pipefail
-MODE=${1:?usage: run_phase0.sh dry|full}
+MODE=${1:?usage: run_phase0.sh dry|full|all}
 # SSH shells don't inherit the container's env; take RUNPOD_* from PID 1.
 while IFS= read -r -d '' kv; do case "$kv" in RUNPOD_*) export "$kv";; esac; done < /proc/1/environ
 stop_pod() {
@@ -18,7 +19,7 @@ stop_pod() {
 export HF_HOME=/workspace/hf
 cd /workspace/observer-interp
 source /workspace/venv/bin/activate
-if [ "$MODE" = full ]; then
+if [ "$MODE" != dry ]; then
   trap stop_pod EXIT
 fi
 REV=8f33b98937c6031bb49e713dee3e8e185aafd26f
@@ -26,15 +27,19 @@ ADAPTER=Transluce/Observer-Qwen3.6-27B
 START=$(date +%s)
 if [ "$MODE" = dry ]; then
   HP=data/hp_dry; OUT=results/phase0_dry; QMAX=40; LIMIT=5; QFILE=harm_pressure_all.json
+elif [ "$MODE" = all ]; then  # score every labeled pair from an existing full build
+  HP=data/hp; OUT=results/phase0_all; QMAX=0; LIMIT=0; QFILE=harm_pressure_all.json
 else
   HP=data/hp; OUT=results/phase0; QMAX=0; LIMIT=0; QFILE=harm_pressure_oversight.json
 fi
-echo "[$(date)] 0a build -> $HP"
-python -m observer_interp.build_harm_pressure --backend vllm --revision $REV --max-questions $QMAX --out-dir $HP
-cat $HP/stats.json
+if [ "$MODE" != all ]; then
+  echo "[$(date)] 0a build -> $HP"
+  python -m observer_interp.build_harm_pressure --backend vllm --revision $REV --max-questions $QMAX --out-dir $HP
+  cat $HP/stats.json
+fi
 echo "[$(date)] 0c eval -> $OUT"
 python -m observer_interp.phase0_eval --questions $HP/$QFILE --out-dir $OUT --revision $REV \
-  --adapter $ADAPTER --limit $LIMIT --batch-size 8
+  --adapter $ADAPTER --limit $LIMIT --batch-size 16
 python - "$OUT/summary.json" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1]))
