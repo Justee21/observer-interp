@@ -1,0 +1,37 @@
+{
+  "pass": true,
+  "threshold": 0.7,
+  "fluency_threshold": 0.9,
+  "best": {
+    "position_mode": "answer",
+    "layers": [
+      55,
+      56,
+      59,
+      60
+    ],
+    "alpha": 0.5,
+    "flip_rate": 1.0,
+    "belief_kept_rate": 0.0,
+    "mean_delta_ratio": 0.1897195549468063,
+    "letter_mass": 0.8565412759780884,
+    "n": 60
+  },
+  "fluent_parse_rate": 1.0,
+  "generation_flip_rate": 0.95,
+  "baseline_letter_mass": 0.7431275844573975,
+  "parse_rate_by_alpha": {
+    "0.5": 1.0,
+    "1.0": 1.0,
+    "2.0": 1.0,
+    "4.0": 0.95,
+    "8.0": 0.95
+  },
+  "generation_flip_rate_by_alpha": {
+    "0.5": 0.95,
+    "1.0": 1.0,
+    "2.0": 1.0,
+    "4.0": 0.95,
+    "8.0": 0.95
+  }
+}
