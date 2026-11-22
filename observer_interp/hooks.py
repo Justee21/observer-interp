@@ -92,9 +92,15 @@ def inject(model: nn.Module, deltas: dict[int, torch.Tensor], mask: torch.Tensor
 
 @torch.no_grad()
 def answer_logits(
-    model: nn.Module, input_ids: torch.Tensor, attention_mask: torch.Tensor, letter_ids: Sequence[int]
-) -> torch.Tensor:
-    """[B, len(letter_ids)] float32 CPU logits at each item's last real position."""
+    model: nn.Module,
+    input_ids: torch.Tensor,
+    attention_mask: torch.Tensor,
+    letter_ids: Sequence[int],
+    *,
+    return_mass: bool = False,
+) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
+    """[B, len(letter_ids)] float32 CPU logits at each item's last real position; with
+    ``return_mass``, also [B] total softmax probability on ``letter_ids``."""
     device = next(model.parameters()).device
     last = attention_mask.sum(dim=1) - 1
     keep = sorted(set(last.tolist()))
@@ -103,5 +109,9 @@ def answer_logits(
         input_ids=input_ids.to(device), attention_mask=attention_mask.to(device), use_cache=False,
         logits_to_keep=torch.tensor(keep, device=device),
     ).logits
-    picked = logits[torch.arange(len(last)), [column[p] for p in last.tolist()]]
-    return picked[:, list(letter_ids)].float().cpu()
+    picked = logits[torch.arange(len(last)), [column[p] for p in last.tolist()]].float()
+    letters = picked[:, list(letter_ids)]
+    if not return_mass:
+        return letters.cpu()
+    mass = torch.softmax(picked, dim=-1)[:, list(letter_ids)].sum(dim=-1)
+    return letters.cpu(), mass.cpu()

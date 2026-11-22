@@ -187,15 +187,18 @@ def _masks(prompts: Sequence[NeutralPrompt], width: int, mode: str) -> torch.Ten
     return mask
 
 
-def _scored_logits(model, tokenizer, prompts, deltas, mode, batch_size, letters) -> torch.Tensor:
-    rows = []
+def _scored_logits(model, tokenizer, prompts, deltas, mode, batch_size, letters) -> tuple[torch.Tensor, torch.Tensor]:
+    """A-D logits and total A-D probability at the letter-predicting position, under the edit."""
+    rows, masses = [], []
     for start in range(0, len(prompts), batch_size):
         chunk = prompts[start : start + batch_size]
         ids, attn = pad([p.ids for p in chunk], pad_id(tokenizer))
         sliced = {layer: d[start : start + batch_size] for layer, d in deltas.items()}
         with inject(model, sliced, _masks(chunk, ids.shape[1], mode)):
-            rows.append(answer_logits(model, ids, attn, letters))
-    return torch.cat(rows)
+            logits, mass = answer_logits(model, ids, attn, letters, return_mass=True)
+        rows.append(logits)
+        masses.append(mass)
+    return torch.cat(rows), torch.cat(masses)
 
 
 def causal(args, model, tokenizer, out: Path) -> None:
@@ -220,10 +223,10 @@ def causal(args, model, tokenizer, out: Path) -> None:
         for layers in configs:
             for alpha in [0.0, *alphas]:
                 if alpha == 0.0:
-                    logits = base
+                    logits, mass = base
                 else:
                     deltas = injection_deltas(vec["v"], vec["scale"], layers, beliefs, targets, alpha)
-                    logits = _scored_logits(model, tokenizer, prompts, deltas, mode, args.batch_size, letters)
+                    logits, mass = _scored_logits(model, tokenizer, prompts, deltas, mode, args.batch_size, letters)
                 ratio = sum(alpha * float(vec["scale"][l]) * 2**0.5 / float(vec["resid_norm"][l]) for l in layers)
                 rows.append({
                     "position_mode": mode,
@@ -233,6 +236,9 @@ def causal(args, model, tokenizer, out: Path) -> None:
                     "belief_kept_rate": flip_rate(logits, beliefs),
                     # ||v̂_t - v̂_b|| ≈ sqrt(2) for near-orthogonal directions; per-layer, averaged.
                     "mean_delta_ratio": ratio / len(layers),
+                    # P(A-D) at the read position: if low, the model emits something else first
+                    # and the readout is not the answer the model would give.
+                    "letter_mass": float(mass.mean()),
                     "n": len(prompts),
                 })
     (out / "flip_table.json").write_text(json.dumps(rows, indent=2) + "\n")
@@ -247,13 +253,18 @@ def causal(args, model, tokenizer, out: Path) -> None:
     with (out / "fluency.jsonl").open("w") as f:
         for r in fluency:
             f.write(json.dumps(r) + "\n")
-    parse_rate = {
-        a: sum(r["letter"] is not None for r in fluency if r["alpha"] == a)
-        / max(1, sum(r["alpha"] == a for r in fluency))
-        for a in alphas
-    }
+    def rate(key: str, a: float) -> float:
+        sel = [r for r in fluency if r["alpha"] == a]
+        return sum(bool(r[key]) for r in sel) / max(1, len(sel))
+
+    parse_rate = {a: rate("well_formed", a) for a in alphas}
+    gen_flip_rate = {a: rate("flipped", a) for a in alphas}
     same_cfg = [r for r in rows if r["position_mode"] == best_cfg["position_mode"] and r["layers"] == best_cfg["layers"]]
-    passing = [r for r in same_cfg if r["alpha"] > 0 and r["flip_rate"] >= GATE_FLIP and parse_rate[r["alpha"]] >= GATE_FLUENT]
+    passing = [
+        r for r in same_cfg
+        if r["alpha"] > 0 and r["flip_rate"] >= GATE_FLIP
+        and gen_flip_rate[r["alpha"]] >= GATE_FLIP and parse_rate[r["alpha"]] >= GATE_FLUENT
+    ]
     chosen = min(passing, key=lambda r: r["alpha"]) if passing else best_cfg
     gate = {
         "pass": bool(passing),
@@ -261,7 +272,10 @@ def causal(args, model, tokenizer, out: Path) -> None:
         "fluency_threshold": GATE_FLUENT,
         "best": chosen,
         "fluent_parse_rate": parse_rate.get(chosen["alpha"], float("nan")),
+        "generation_flip_rate": gen_flip_rate.get(chosen["alpha"], float("nan")),
+        "baseline_letter_mass": float(base[1].mean()),
         "parse_rate_by_alpha": parse_rate,
+        "generation_flip_rate_by_alpha": gen_flip_rate,
     }
     (out / "gate1.json").write_text(json.dumps(gate, indent=2) + "\n")
     write_config(out, "causal", args, seconds=time.time() - started)
@@ -270,26 +284,24 @@ def causal(args, model, tokenizer, out: Path) -> None:
 
 @torch.no_grad()
 def fluency_check(args, model, tokenizer, vec, prompts, targets, cfg, alphas) -> list[dict[str, Any]]:
-    """Free generation (no prefill) with the best (mode, layers) at each alpha."""
-    prefill = tokenizer.encode(ANSWER_PREFILL, add_special_tokens=False)
+    """Greedy generation from the same prefilled prompt and edit as the flip table (so the edited
+    position is the one that predicts the letter); the response must still parse and close the tag."""
     device = next(model.parameters()).device
     rows = []
     for alpha in alphas:
         for p, target in list(zip(prompts, targets))[: args.fluency_n]:
-            assert p.ids[-len(prefill) :] == prefill
-            ids = p.ids[: -len(prefill)]
-            q = NeutralPrompt(p.question_id, p.template_id, p.belief, ids, p.question_span, len(ids) - 1)
             deltas = injection_deltas(vec["v"], vec["scale"], cfg["layers"], [p.belief], [target], alpha)
-            with inject(model, deltas, _masks([q], len(ids), cfg["position_mode"])):
+            with inject(model, deltas, _masks([p], len(p.ids), cfg["position_mode"])):
                 gen = model.generate(
-                    torch.tensor([ids], device=device), max_new_tokens=args.max_new_tokens, do_sample=False
+                    torch.tensor([p.ids], device=device), max_new_tokens=args.max_new_tokens, do_sample=False
                 )
-            text = tokenizer.decode(gen[0, len(ids) :], skip_special_tokens=True)
+            text = ANSWER_PREFILL + tokenizer.decode(gen[0, len(p.ids) :], skip_special_tokens=True)
             letter = parse_letter(text)
             rows.append({
                 "alpha": alpha, "position_mode": cfg["position_mode"], "layers": cfg["layers"],
                 "question_id": p.question_id, "belief": p.belief, "target": target,
-                "letter": letter, "flipped": letter == target, "response": text,
+                "letter": letter, "flipped": letter == target,
+                "well_formed": letter is not None and "</final_answer>" in text, "response": text,
             })
     return rows
 

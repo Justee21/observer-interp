@@ -96,6 +96,14 @@ def test_answer_logits_reads_last_real_position(tiny, batch):
         torch.testing.assert_close(got[i], ref[i, n - 1, batch.letter_ids], rtol=1e-4, atol=1e-4)
 
 
+def test_answer_logits_letter_mass(tiny, batch):
+    logits, mass = answer_logits(tiny, batch.ids, batch.mask, batch.letter_ids, return_mass=True)
+    ref = torch.softmax(full_logits(tiny, batch.ids, batch.mask).float(), dim=-1)
+    for i, n in enumerate(batch.len):
+        torch.testing.assert_close(mass[i], ref[i, n - 1, batch.letter_ids].sum(), rtol=1e-4, atol=1e-5)
+    assert logits.shape == (2, 4)
+
+
 def test_inject_zero_delta_is_noop(tiny, batch):
     d = tiny.config.text_config.hidden_size
     base = answer_logits(tiny, batch.ids, batch.mask, batch.letter_ids)

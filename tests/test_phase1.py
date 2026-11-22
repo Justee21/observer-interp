@@ -58,14 +58,18 @@ def test_phase1_end_to_end(tmp_path):
     assert all(r["mean_delta_ratio"] == 0.0 for r in base)
     assert all(r["n"] == 3 for r in rows)  # 3 held-out questions, template 0
     assert all(r["mean_delta_ratio"] > 0 for r in rows if r["alpha"] > 0)
+    assert all(0.0 <= r["letter_mass"] <= 1.0 for r in rows)
     assert (out / "flip_table.csv").read_text().startswith("position_mode,layers,alpha,")
 
     fluency = [json.loads(l) for l in (out / "fluency.jsonl").read_text().splitlines()]
     assert len(fluency) == 2 * 2 and {f["alpha"] for f in fluency} == {1.0, 4.0}
-    assert all({"response", "letter", "target", "belief"} <= set(f) for f in fluency)
+    assert all({"response", "letter", "target", "belief", "flipped", "well_formed"} <= set(f) for f in fluency)
+    assert all(f["response"].startswith("<final_answer>") for f in fluency)
 
     gate = json.loads((out / "gate1.json").read_text())
-    assert set(gate) >= {"pass", "best", "fluent_parse_rate", "threshold"} and gate["threshold"] == 0.7
+    assert set(gate) >= {"pass", "best", "fluent_parse_rate", "threshold", "generation_flip_rate_by_alpha",
+                         "generation_flip_rate", "baseline_letter_mass"}
+    assert gate["threshold"] == 0.7
     assert isinstance(gate["pass"], bool)
     for stage in ("collect", "fit", "causal"):
         assert (out / f"config_{stage}.json").exists()
