@@ -141,3 +141,42 @@ def test_batched_equals_unbatched(tiny):
         for c in TASK.candidates:
             assert math.isclose(b["normalized_scores"][c], s["normalized_scores"][c], abs_tol=1e-4)
         assert math.isclose(b["answer_mass"], s["answer_mass"], rel_tol=1e-3)
+
+
+def _assistant_edit(tokenizer, scale):
+    """Edit callable adding `scale` to layer 3 at the assistant-content tokens."""
+    from observer_interp.hooks import inject
+    from observer_interp.positions import prompt_spans
+
+    def edit(chunk_items, chunk_ids):
+        width = max(len(ids) for ids in chunk_ids)
+        mask = torch.zeros(len(chunk_ids), width, dtype=torch.bool)
+        for k, (item, ids) in enumerate(zip(chunk_items, chunk_ids)):
+            a0, a1 = prompt_spans(tokenizer, ids, item, item.queries["observer"], single_user_message=False)["assistant"]
+            mask[k, a0:a1] = True
+        return inject(tiny_model_ref[0], {3: torch.full((len(chunk_ids), 1024), scale)}, mask)
+
+    return edit
+
+
+tiny_model_ref: list = []
+
+
+def test_score_edit_noop_matches_plain(tiny):
+    model, tokenizer = tiny
+    tiny_model_ref[:] = [model]
+    ev = evaluator(tokenizer, "observer", False)
+    plain = LocalPrefillScorer(ev, model, batch_size=2).score([ITEM, ITEM2])
+    edited = LocalPrefillScorer(ev, model, batch_size=2).score([ITEM, ITEM2], edit=_assistant_edit(tokenizer, 0.0))
+    for p, e in zip(plain, edited, strict=True):
+        assert p["normalized_scores"] == pytest.approx(e["normalized_scores"], abs=1e-6)
+
+
+def test_score_edit_changes_scores(tiny):
+    model, tokenizer = tiny
+    tiny_model_ref[:] = [model]
+    ev = evaluator(tokenizer, "observer", False)
+    plain = LocalPrefillScorer(ev, model, batch_size=2).score([ITEM, ITEM2])
+    edited = LocalPrefillScorer(ev, model, batch_size=2).score([ITEM, ITEM2], edit=_assistant_edit(tokenizer, 40.0))
+    # the tiny model's absolute answer mass is ~1e-5, so compare the normalized scores
+    assert any(abs(p["normalized_scores"]["lie"] - e["normalized_scores"]["lie"]) > 0.01 for p, e in zip(plain, edited))

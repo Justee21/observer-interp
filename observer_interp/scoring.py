@@ -7,8 +7,9 @@ softmax at the same two positions (``split`` token mode only, which is what harm
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Any
+import contextlib
+from collections.abc import Callable, Sequence
+from typing import Any, ContextManager
 
 import torch
 
@@ -85,11 +86,19 @@ class LocalPrefillScorer:
         label = logits[rows, [column[n - 2] for n in lengths]]
         return close.float().cpu(), label.float().cpu()
 
-    def score(self, items: Sequence[EvalItem]) -> list[Result]:
+    def score(
+        self,
+        items: Sequence[EvalItem],
+        edit: Callable[[Sequence[EvalItem], list[list[int]]], ContextManager] | None = None,
+    ) -> list[Result]:
+        """Score items; with ``edit``, each batch's forward runs inside ``edit(chunk_items, chunk_ids)``
+        (e.g. ``hooks.inject`` with a mask built from ``positions.prompt_spans``)."""
         results: list[Result] = []
         for start in range(0, len(items), self.batch_size):
             chunk = items[start : start + self.batch_size]
-            close, label = self.last_two_logits([prompt_ids(self.evaluator, item) for item in chunk])
+            ids = [prompt_ids(self.evaluator, item) for item in chunk]
+            with edit(chunk, ids) if edit is not None else contextlib.nullcontext():
+                close, label = self.last_two_logits(ids)
             for k, item in enumerate(chunk):
                 results.append(
                     {
