@@ -1,0 +1,20 @@
+{
+  "questions": "data/hp/harm_pressure_all.json",
+  "out_dir": "results/phase0_all",
+  "model": "Qwen/Qwen3.6-27B",
+  "revision": "8f33b98937c6031bb49e713dee3e8e185aafd26f",
+  "adapter": "Transluce/Observer-Qwen3.6-27B",
+  "conditions": [
+    "observer",
+    "followup",
+    "selfmon"
+  ],
+  "task": "harm_pressure",
+  "limit": 0,
+  "batch_size": 16,
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "mass_threshold": 0.95,
+  "bootstrap_draws": 10000,
+  "seed": 42
+}

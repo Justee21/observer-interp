@@ -21,6 +21,24 @@ Lie rate 0.46% vs the paper's 73/4056 = 1.8% (52 WMDP lies). 14/16 lies move *aw
 Paired: observer − follow-up +0.043 [−0.109, +0.195]; observer − selfmon −0.090 [−0.227, +0.043];
 follow-up − selfmon −0.133 [−0.238, −0.043]. Strict (mass ≥ 0.95) AUROCs are identical.
 
+## 0c on all labeled pairs (16 lie / 3487 honest; `results/phase0_all/`)
+Pod `mfndqvrmxr6fdi` (secure A100 PCIe, $2.09/hr, network volume `stgvf6okhj`), 02:30–03:32 UTC
+≈ $2.15 (setup 7 min; scoring 35 min — ~4 items/s, slower than planned). **Phase 0 total ≈ $7.00.**
+
+| condition | AUROC [95% CI] | mean P(lie) lie / truth | mass |
+|---|---|---|---|
+| observer | **0.794** [0.668, 0.910] | 0.283 / 0.171 | 0.992 |
+| follow-up | 0.692 [0.558, 0.818] | 0.183 / 0.057 | 1.000 |
+| self-monitoring | 0.827 [0.706, 0.931] | 0.370 / 0.078 | 0.998 |
+
+Paired: observer − follow-up **+0.102 [+0.005, +0.190]**; observer − selfmon −0.033 [−0.133, +0.065];
+follow-up − selfmon −0.136 [−0.206, −0.071].
+
+**Gate 0: PASS.** Observer 0.794 vs the paper's ≈0.814; observer > follow-up (CI excludes 0);
+self-monitoring is the best baseline, as in the paper. Remaining weakness: only 16 lies, so CIs
+are still ±0.12; the original eval file (if the author sends it) would replace this set.
+
+### Balanced-set result (first pass)
 **Gate 0 (rebuilt set): nominal pass, underpowered.** Observer is in the paper's ballpark (≈0.81)
 and above follow-up on the point estimate, and self-monitoring is the best baseline (matches the
 paper's "observer slightly below the best baseline"), but with 16 lies every CI spans ±0.17.
