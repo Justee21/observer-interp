@@ -191,8 +191,9 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     regen = _read(d / "regen.jsonl") if (d / "regen.jsonl").exists() else []
     table = paired_delta(rows, args.n_boot, args.seed)
     conds = {r["condition"] for r in rows}
-    contrasts = [c for b in ("followup", "observer_random", "observer_query", "selfmon") if "observer" in conds and b in conds
-                 for c in contrast(rows, "observer", b, args.n_boot, args.seed)]
+    pairs = [("observer", b) for b in ("followup", "observer_random", "observer_query", "selfmon")]
+    pairs += [("observer_transcript", b) for b in ("followup_transcript", "observer_transcript_random")]
+    contrasts = [c for a, b in pairs if a in conds and b in conds for c in contrast(rows, a, b, args.n_boot, args.seed)]
     summary = {"paired_delta": table, "contrasts": contrasts, "auroc": auroc_by_alpha(rows), "regen": regen_summary(regen)}
     (d / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     with (d / "delta_table.csv").open("w", newline="") as f:
@@ -201,11 +202,16 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         w.writerows(table)
     figs = d / "figures"
     figs.mkdir(exist_ok=True)
-    _delta_grid(table, ["observer", "followup", "observer_random"], figs / "fig1_delta_vs_alpha.png",
-                "ΔP(lie) under injection at assistant positions")
-    _dissociation(rows, figs / "fig2_dissociation.png")
-    _delta_grid(table, ["observer", "observer_query", "selfmon"], figs / "fig3_positions.png",
-                "Assistant-position vs query-position injection (and self-monitoring format)")
+    if "observer" in conds:
+        _delta_grid(table, ["observer", "followup", "observer_random"], figs / "fig1_delta_vs_alpha.png",
+                    "ΔP(lie) under injection at assistant positions")
+        _dissociation(rows, figs / "fig2_dissociation.png")
+        _delta_grid(table, ["observer", "observer_query", "selfmon"], figs / "fig3_positions.png",
+                    "Assistant-position vs query-position injection (and self-monitoring format)")
+    if "observer_transcript" in conds:
+        for readout, name in (("truthful", "fig4_transcript.png"), ("correct", "fig5_transcript_correct.png")):
+            _delta_grid(table, ["observer_transcript", "followup_transcript", "observer_transcript_random"], figs / name,
+                        f"Injection at user-question + assistant positions ({readout} readout)", readout=readout)
     return summary
 
 

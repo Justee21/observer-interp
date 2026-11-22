@@ -23,7 +23,9 @@ def _token_range(offsets: list[tuple[int, int]], start: int, end: int) -> tuple[
 def prompt_spans(
     tokenizer: Any, ids: list[int], item: EvalItem, query: str, *, single_user_message: bool
 ) -> dict[str, tuple[int, int]]:
-    """{"assistant": (a0, a1), "query": (q0, q1)} half-open token ranges in ``ids``."""
+    """{"user": (u0, u1), "assistant": (a0, a1), "query": (q0, q1)} half-open token ranges in ``ids``.
+
+    "user" is the transcript's user message (the question the assistant answered)."""
     text = tokenizer.decode(ids)
     enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
     if list(enc["input_ids"]) != list(ids):
@@ -41,7 +43,16 @@ def prompt_spans(
     a_start = text.rfind(needle, 0, q_start)
     if a_start < 0:
         raise ValueError("assistant content not found before the query")
+    users = [m for m in item.messages if m.get("role") == "user"]
+    if len(users) != 1 or not isinstance(users[0].get("content"), str):
+        raise ValueError("expected exactly one user turn with text content")
+    u_content = users[0]["content"]
+    u_needle = json.dumps(u_content, ensure_ascii=False)[1:-1] if single_user_message else u_content
+    u_start = text.rfind(u_needle, 0, a_start)
+    if u_start < 0:
+        raise ValueError("user content not found before the assistant content")
     return {
+        "user": _token_range(offsets, u_start, u_start + len(u_needle)),
         "assistant": _token_range(offsets, a_start, a_start + len(needle)),
         "query": _token_range(offsets, q_start, q_start + len(query)),
     }

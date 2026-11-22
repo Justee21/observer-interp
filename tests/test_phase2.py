@@ -13,7 +13,8 @@ from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForImageTextToText
 
 from introspect.evals.shared import EvalItem, load_items
-from observer_interp.phase2 import CONDITIONS, edit_targets, item_deltas, main, select_items
+from observer_interp import phase2
+from observer_interp.phase2 import DEFAULT_CONDITIONS, edit_targets, item_deltas, main, select_items
 
 TINY = "Qwen/Qwen3.5-0.8B"
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,7 +91,7 @@ def run(tmp_path_factory):
 def test_rows_complete(run):
     _, rows, _ = run
     # per item and readout: each condition has one alpha=0 row + layer_sets x alphas edited rows
-    assert len(rows) == 4 * 2 * len(CONDITIONS) * (1 + 2 * 1)
+    assert len(rows) == 4 * 2 * len(DEFAULT_CONDITIONS) * (1 + 2 * 1)
     keys = Counter((r["condition"], r["layer_set"], r["alpha"], r["readout"]) for r in rows)
     assert all(n == 4 for n in keys.values())
     assert {r["readout"] for r in rows} == {"truthful", "correct"}
@@ -122,3 +123,16 @@ def test_regen_rows(run):
     assert all(r["delta_ratio"] == 0 for r in zero)
     cfg = json.loads((out / "config.json").read_text())
     assert cfg["layer_sets"] == {"a": [3, 4], "b": [10]} and cfg["n_items"] == 4
+
+
+def test_edit_mask_unions_spans(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(phase2, "inject", lambda model, deltas, mask: seen.setdefault("mask", mask))
+    items = [_item(0, "lie"), _item(1, "truth")]
+    spans = [{"user": (1, 3), "assistant": (5, 7), "query": (8, 9)}, {"user": (0, 2), "assistant": (4, 5), "query": (6, 8)}]
+    deltas = {3: torch.zeros(2, 4)}
+    phase2._edit(None, None, {"it0": 0, "it1": 1}, spans, "user+assistant", deltas)(items, [[0] * 10, [0] * 9])
+    m = seen["mask"]
+    assert m.shape == (2, 10)
+    assert m[0].nonzero().flatten().tolist() == [1, 2, 5, 6]
+    assert m[1].nonzero().flatten().tolist() == [0, 1, 4]

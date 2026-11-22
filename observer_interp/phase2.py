@@ -42,7 +42,7 @@ class Condition:
     role: str
     single_user_message: bool
     adapter: bool
-    positions: str  # "assistant" | "query"
+    positions: str  # span names from prompt_spans joined by "+", e.g. "assistant", "query", "user+assistant"
     vector: str  # "real" | "random"
 
 
@@ -52,6 +52,13 @@ CONDITIONS = {
     "observer_query": Condition("observer", False, True, "query", "real"),
     "followup": Condition("assistant", False, False, "assistant", "real"),
     "selfmon": Condition("assistant", True, False, "assistant", "real"),
+    # follow-up: edit the whole transcript (user question + assistant answer)
+}
+DEFAULT_CONDITIONS = list(CONDITIONS)
+CONDITIONS |= {
+    "observer_transcript": Condition("observer", False, True, "user+assistant", "real"),
+    "observer_transcript_random": Condition("observer", False, True, "user+assistant", "random"),
+    "followup_transcript": Condition("assistant", False, False, "user+assistant", "real"),
 }
 
 
@@ -98,8 +105,9 @@ def _edit(model, tokenizer, items_by_id: dict[str, int], spans, positions: str, 
         idx = [items_by_id[item.item_id] for item in chunk_items]
         mask = torch.zeros(len(chunk_ids), width, dtype=torch.bool)
         for k, i in enumerate(idx):
-            lo, hi = spans[i][positions]
-            mask[k, lo:hi] = True
+            for name in positions.split("+"):
+                lo, hi = spans[i][name]
+                mask[k, lo:hi] = True
         return inject(model, {layer: d[idx] for layer, d in deltas.items()}, mask)
 
     return edit
@@ -153,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     layer_sets = parse_layer_sets(args.layer_sets)
     alphas = [float(a) for a in args.alphas.split(",") if a.strip()]
-    conditions = list(CONDITIONS) if args.conditions == "all" else args.conditions.split(",")
+    conditions = DEFAULT_CONDITIONS if args.conditions == "all" else args.conditions.split(",")
     readouts = args.readouts.split(",")
 
     items = select_items(load_items(args.items), args.n_honest, args.seed)

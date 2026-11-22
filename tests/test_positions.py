@@ -55,6 +55,14 @@ def test_spans_decode_to_content(tok36, items, role, single):
         else:
             assert decoded == content.strip()
         assert tok36.decode(ids[q0:q1]).strip() == item.queries[role].strip()
+        u0, u1 = spans["user"]
+        assert 0 < u0 < u1 <= a0
+        u_decoded = tok36.decode(ids[u0:u1]).strip()
+        u_content = item.messages[0]["content"].strip()
+        if single:
+            assert u_content.split("\n")[0][:40] in u_decoded.replace("\\n", "\n")
+        else:
+            assert u_decoded == u_content
         assert 0 < a0 < a1 <= q0 < q1 < len(ids) - 3  # before "<answer", ">" and the anchor
         assert "<answer" in tok36.decode(ids[q1:])
 
