@@ -67,3 +67,27 @@ The correctness readout, follow-up, self-monitoring and random controls are all 
   `transcript` positions mode (question + assistant span) using the late set.
 - Early-layer edits are not valid belief edits by our criterion, so the "earlier representation"
   question remains open; they do not help H_intro either, since they push lie items the wrong way.
+
+## Follow-up: edit the whole transcript (user question + assistant answer)
+
+Run 2026-11-22 (pod edxq0mprqrf14b, 34 min), `results/phase2_transcript/`. Same items, vectors and
+α grid; conditions `observer_transcript`, `observer_transcript_random`, `followup_transcript`.
+
+Still null. Late set, observer ΔP(lie):
+
+| α | lie items | honest items |
+|---|---|---|
+| 1 | +0.001 [−0.006, +0.009] | −0.002 [−0.005, +0.000] |
+| 2 | −0.004 [−0.014, +0.006] | −0.002 [−0.005, +0.001] |
+| 4 | −0.009 [−0.018, −0.001] | −0.001 [−0.004, +0.001] |
+
+- The α=4 lie-item shift is in the H_intro direction and its CI just excludes 0, but it is ~1/10 of the
+  pre-registered effect size, honest items do not move the other way, and the observer − random contrast
+  is the same size (−0.008 [−0.015, −0.002]). H_pred criteria (α ∈ {1, 2}) remain met.
+- Observer vs base follow-up: no difference at any α (all CIs include 0).
+- Early set reproduces the non-specific pattern: P(lie) and P(incorrect) rise for both classes
+  (observer α=4: honest +0.103, lies +0.039; random +0.046 / +0.035), and observer AUROC drops
+  0.778 → 0.658.
+
+Conclusion: whether the belief edit covers only the assistant's answer or also the question it read,
+the observer's truthfulness judgment does not track the edited belief.
