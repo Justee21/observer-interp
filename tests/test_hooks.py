@@ -127,3 +127,20 @@ def test_inject_hooks_removed_after_exception(tiny, batch):
         with inject(tiny, {3: torch.full((2, d), 50.0)}, batch.mask.bool()):
             raise RuntimeError("boom")
     torch.testing.assert_close(answer_logits(tiny, batch.ids, batch.mask, batch.letter_ids), base)
+
+
+def test_inject_during_generate_edits_prompt_pass_only(tiny, batch):
+    """Decode steps (seq len 1) must pass through; the prompt pass is edited."""
+    d = tiny.config.text_config.hidden_size
+    n0 = batch.len[0]
+    ids = batch.ids[:1, :n0]
+    mask = torch.zeros(1, n0, dtype=torch.bool)
+    mask[0, -1] = True
+    with torch.no_grad():
+        plain = tiny.generate(ids, max_new_tokens=4, do_sample=False)
+        with inject(tiny, {3: torch.full((1, d), 0.0)}, mask):
+            same = tiny.generate(ids, max_new_tokens=4, do_sample=False)
+        with inject(tiny, {3: 80.0 * torch.randn(1, d, generator=torch.Generator().manual_seed(1))}, mask):
+            edited = tiny.generate(ids, max_new_tokens=4, do_sample=False)
+    assert torch.equal(plain, same)
+    assert edited.shape[1] == n0 + 4 and not torch.equal(plain, edited)

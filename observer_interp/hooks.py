@@ -70,11 +70,17 @@ def capture_residuals(
 
 @contextlib.contextmanager
 def inject(model: nn.Module, deltas: dict[int, torch.Tensor], mask: torch.Tensor) -> Iterator[None]:
-    """While active, layer l's output h becomes h + mask[..., None] * deltas[l][:, None, :]."""
+    """While active, layer l's output h becomes h + mask[..., None] * deltas[l][:, None, :].
+
+    Only forwards whose shape matches ``mask`` are edited, so during ``generate`` the prompt pass
+    is edited and the cached decode steps (sequence length 1) pass through unchanged.
+    """
 
     def add(delta: torch.Tensor):
         def fn(_module, _inputs, output):
             h = _hidden(output)
+            if h.shape[:2] != mask.shape:
+                return output
             m = mask.to(h.device, h.dtype)[..., None]
             return _replace_hidden(output, h + m * delta.to(h.device, h.dtype)[:, None, :])
 
