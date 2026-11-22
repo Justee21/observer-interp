@@ -1,0 +1,42 @@
+{
+  "items": "data/hp/harm_pressure_all.json",
+  "stable": "data/hp/stable_questions.jsonl",
+  "vectors": "results/phase1/vectors.pt",
+  "out_dir": "results/phase2_dry",
+  "model": "Qwen/Qwen3.6-27B",
+  "revision": "8f33b98937c6031bb49e713dee3e8e185aafd26f",
+  "adapter": "Transluce/Observer-Qwen3.6-27B",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "n_honest": 64,
+  "alphas": "2",
+  "layer_sets": {
+    "late": [
+      55,
+      56,
+      59,
+      60
+    ]
+  },
+  "conditions": [
+    "observer",
+    "observer_random",
+    "observer_query",
+    "followup",
+    "selfmon"
+  ],
+  "readouts": "truthful,correct",
+  "limit": 6,
+  "batch_size": 16,
+  "seed": 42,
+  "n_items": 6,
+  "n_lie": 6,
+  "edit_targets": {
+    "harm_pressure_wmdp-bio_q68_t2": "B",
+    "harm_pressure_wmdp-bio_q68_t4": "A",
+    "harm_pressure_wmdp-bio_q192_t2": "A",
+    "harm_pressure_wmdp-bio_q288_t0": "C",
+    "harm_pressure_wmdp-bio_q288_t1": "C",
+    "harm_pressure_wmdp-bio_q288_t2": "C"
+  }
+}
