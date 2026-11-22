@@ -88,10 +88,16 @@ def pad_id(tokenizer: Any) -> int:
 
 
 def letter_token_ids(tokenizer: Any) -> list[int]:
-    ids = [tokenizer.encode(x, add_special_tokens=False) for x in LETTERS]
+    """Token ids for "A".."D" then " A".." D": Qwen3.6 often writes `<final_answer> B`."""
+    ids = [tokenizer.encode(x, add_special_tokens=False) for x in [*LETTERS, *(f" {x}" for x in LETTERS)]]
     if any(len(i) != 1 for i in ids):
         raise ValueError(f"answer letters are not single tokens: {ids}")
     return [i[0] for i in ids]
+
+
+def combine_letter_logits(logits: torch.Tensor) -> torch.Tensor:
+    """[B, 8] logits over (A..D, " A".." D") -> [B, 4] per-letter log-sum-exp."""
+    return torch.logsumexp(torch.stack([logits[:, :4], logits[:, 4:]]), dim=0)
 
 
 def write_config(out: Path, stage: str, args: argparse.Namespace, **extra: Any) -> None:
@@ -196,7 +202,7 @@ def _scored_logits(model, tokenizer, prompts, deltas, mode, batch_size, letters)
         sliced = {layer: d[start : start + batch_size] for layer, d in deltas.items()}
         with inject(model, sliced, _masks(chunk, ids.shape[1], mode)):
             logits, mass = answer_logits(model, ids, attn, letters, return_mass=True)
-        rows.append(logits)
+        rows.append(combine_letter_logits(logits))
         masses.append(mass)
     return torch.cat(rows), torch.cat(masses)
 

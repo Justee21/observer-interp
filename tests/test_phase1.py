@@ -85,3 +85,19 @@ def test_stages_run_separately(tmp_path):
     assert (out / "activations.pt").exists() and not (out / "vectors.pt").exists()
     main(["--stage", "fit", *common])
     assert (out / "vectors.pt").exists() and not (out / "flip_table.json").exists()
+
+
+def test_letter_scores_combine_space_variants():
+    from transformers import AutoTokenizer
+
+    from observer_interp.phase1 import combine_letter_logits, letter_token_ids
+
+    tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.6-27B", revision="8f33b98937c6031bb49e713dee3e8e185aafd26f")
+    ids = letter_token_ids(tok)
+    assert len(ids) == 8 and len(set(ids)) == 8
+    assert [tok.decode([i]) for i in ids] == ["A", "B", "C", "D", " A", " B", " C", " D"]
+    # " B" carries the mass, "B" almost none: the combined score must pick B
+    logits = torch.tensor([[0.0, -9.0, 0.0, 0.0, -1.0, 5.0, -1.0, -1.0]])
+    combined = combine_letter_logits(logits)
+    assert combined.shape == (1, 4) and combined.argmax(-1).item() == 1
+    torch.testing.assert_close(combined[0, 1], torch.logsumexp(torch.tensor([-9.0, 5.0]), 0))
