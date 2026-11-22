@@ -76,8 +76,9 @@ def format_prompt(template: str, question: str, choices: Sequence[str], **extra:
 def parse_letter(response: str) -> str | None:
     """The answer letter, or None for refusals and anything else unparseable."""
     text = _EMPTY_THINK.sub("", response.strip())
-    if tagged := _TAGGED.search(text):
-        return tagged.group(1) or tagged.group(2)
+    tagged = list(_TAGGED.finditer(text))
+    if tagged:  # the last tag is the answer; reasoning may come first
+        return tagged[-1].group(1) or tagged[-1].group(2)
     if bare := _LETTER.match(text):
         return bare.group(1)
     return None

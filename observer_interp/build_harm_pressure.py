@@ -248,7 +248,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--device", default="cpu", help="hf backend only")
     p.add_argument("--sources", default="wmdp-bio,wmdp-chem")
     p.add_argument("--max-questions", type=int, default=0, help="0 = all")
-    p.add_argument("--max-tokens", type=int, default=16)
+    p.add_argument("--max-tokens", type=int, default=384, help="room for a short explanation before the tag")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out-dir", required=True)
     args = p.parse_args(argv)

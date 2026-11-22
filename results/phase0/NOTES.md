@@ -28,7 +28,9 @@ architecture as Qwen3.6-27B). No pod time used yet. Spend so far: $0.
   or <answer>lie</answer>.`
 - Not replicated: Gemini relevance filter on question–context pairs; MMLU-Redux and SciKnowEval
   supplements (WMDP bio+chem only, per PLAN). Paper: 73 lies (52 WMDP) / 3,983 honest → 146 items.
-- Thinking disabled; max 16 new tokens (refusals truncate → unparseable → dropped).
+- Thinking disabled; max 384 new tokens; the answer is the last `<final_answer>` tag. (Dry run with
+  16 tokens: Qwen3.6 often explains before the tag, so 16 tokens truncated ~20% of neutral replies →
+  only 13/40 questions stable and 37/70 harm pairs mis-dropped as "refusals".)
 
 ## Gate 0 reference
 Paper text: on harm pressure the observer is "slightly below the best baseline". Table 8 (not
