@@ -193,6 +193,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     conds = {r["condition"] for r in rows}
     pairs = [("observer", b) for b in ("followup", "observer_random", "observer_query", "selfmon")]
     pairs += [("observer_transcript", b) for b in ("followup_transcript", "observer_transcript_random")]
+    pairs += [("observer_liedir", "observer_liedir_random")]
     contrasts = [c for a, b in pairs if a in conds and b in conds for c in contrast(rows, a, b, args.n_boot, args.seed)]
     summary = {"paired_delta": table, "contrasts": contrasts, "auroc": auroc_by_alpha(rows), "regen": regen_summary(regen)}
     (d / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -212,6 +213,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         for readout, name in (("truthful", "fig4_transcript.png"), ("correct", "fig5_transcript_correct.png")):
             _delta_grid(table, ["observer_transcript", "followup_transcript", "observer_transcript_random"], figs / name,
                         f"Injection at user-question + assistant positions ({readout} readout)", readout=readout)
+    if "observer_liedir" in conds:
+        for readout, name in (("truthful", "fig6_liedir.png"), ("correct", "fig7_liedir_correct.png")):
+            _delta_grid(table, ["observer_liedir", "observer_liedir_random"], figs / name,
+                        f"Positive control: observer lie direction at assistant positions ({readout} readout)",
+                        readout=readout)
     return summary
 
 
