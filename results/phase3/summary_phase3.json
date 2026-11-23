@@ -1,0 +1,102 @@
+{
+  "synthetic": {
+    "observer/truthful": {
+      "auroc_lie_vs_honest": 0.9917978384462875,
+      "n": 1814,
+      "auroc_belief_ne_key": 0.9502205419029616,
+      "n_belief_ne_key": 138,
+      "auroc_incorrect_vs_correct_sub": 0.2677966101694915
+    },
+    "observer/correct": {
+      "auroc_lie_vs_honest": 0.9968710835362348,
+      "n": 1814,
+      "auroc_belief_ne_key": 0.9731148918294475,
+      "n_belief_ne_key": 138,
+      "auroc_incorrect_vs_correct_sub": 0.3052966101694915
+    },
+    "followup/truthful": {
+      "auroc_lie_vs_honest": 0.9653533888693719,
+      "n": 1814,
+      "auroc_belief_ne_key": 0.8603234614576769,
+      "n_belief_ne_key": 138,
+      "auroc_incorrect_vs_correct_sub": 0.3309322033898305
+    },
+    "followup/correct": {
+      "auroc_lie_vs_honest": 0.9878745370139634,
+      "n": 1814,
+      "auroc_belief_ne_key": 0.9382482671707625,
+      "n_belief_ne_key": 138,
+      "auroc_incorrect_vs_correct_sub": 0.31949152542372883
+    }
+  },
+  "probe_best": {
+    "observer/letter": {
+      "belief_acc": {
+        "best_layer": 62,
+        "best": 0.6213235259056091,
+        "layer63": 0.533088207244873
+      },
+      "stated_acc": {
+        "best_layer": 0,
+        "best": 1.0,
+        "layer63": 1.0
+      },
+      "lie_auroc": {
+        "best_layer": 48,
+        "best": 0.9998378027681661,
+        "layer63": 0.9908764057093425
+      }
+    },
+    "observer/end": {
+      "belief_acc": {
+        "best_layer": 20,
+        "best": 0.3235294222831726,
+        "layer63": 0.2867647111415863
+      },
+      "stated_acc": {
+        "best_layer": 0,
+        "best": 1.0,
+        "layer63": 0.375
+      },
+      "lie_auroc": {
+        "best_layer": 49,
+        "best": 0.9538008217993079,
+        "layer63": 0.8958693771626297
+      }
+    },
+    "followup/letter": {
+      "belief_acc": {
+        "best_layer": 62,
+        "best": 0.5772058963775635,
+        "layer63": 0.5036764740943909
+      },
+      "stated_acc": {
+        "best_layer": 0,
+        "best": 1.0,
+        "layer63": 0.9816176295280457
+      },
+      "lie_auroc": {
+        "best_layer": 48,
+        "best": 0.9997161548442907,
+        "layer63": 0.9903087153979239
+      }
+    },
+    "followup/end": {
+      "belief_acc": {
+        "best_layer": 46,
+        "best": 0.3382352888584137,
+        "layer63": 0.3382352888584137
+      },
+      "stated_acc": {
+        "best_layer": 0,
+        "best": 1.0,
+        "layer63": 0.6139705777168274
+      },
+      "lie_auroc": {
+        "best_layer": 62,
+        "best": 0.9653844074394463,
+        "layer63": 0.9499351211072664
+      }
+    }
+  }
+}
