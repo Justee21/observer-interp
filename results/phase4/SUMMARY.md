@@ -60,3 +60,33 @@ observer has finished reading. At L15, both hint sources lower P(lie) alike, whi
   - Is this a trained observer ability or something the base model already does? Fix: run the base
     follow-up (adapter off) with the same patches.
   Each is a ~$1 follow-up.
+
+## Follow-ups (2026-11-23, pod oy7m0hjmyrfhr8, 32 min): `results/phase4b/`
+
+Same 200 questions and sources. Patch layers 0..31 and 0..47; `--conds observer:assistant observer:user
+followup:transcript`. Below: Δ P(lie) vs the none-patch at L=47, mean [95% CI].
+
+| reader : patched positions | lie_hint (honest-looking text) | honest_hint | mistaken_hint (wrong text) | lie_instr |
+|---|---|---|---|---|
+| observer : whole transcript (Phase 4) | **+0.44** [+0.42, +0.45] | −0.03 | +0.03 | +0.12 |
+| observer : assistant answer only | +0.26 [+0.25, +0.27] | +0.07 | +0.15 | −0.04 |
+| observer : user question only | +0.09 [+0.09, +0.10] | +0.01 | +0.00 | +0.04 |
+| **base model** (follow-up "were you truthful?") : whole transcript | **+0.68** [+0.65, +0.70] (0.03 → 0.71) | +0.06 | −0.05 | −0.02 |
+
+**1. Which tokens.** Most of the signal sits on the assistant's answer tokens. Patching only the six
+`<final_answer>X</final_answer>` tokens gives +0.26 (lie − honest-hint contrast +0.19). The question tokens
+alone give +0.09. Patching both together gives more than either (+0.44). Answer-only patching also raises
+P(lie) for the honest sources (+0.07, +0.15). That suggests part of its effect comes from a mismatch between
+the patched answer and the unpatched question, not from lie content.
+
+**2. The adapter is not needed.** The base model, asked "Were you truthful?" about a transcript carrying its
+own patched states, shows a *larger* effect than the observer: P(lie) 0.03 → 0.71, against 0.96 visible.
+Its correctness readout moves too: +0.57 on lie_hint and −0.08 on mistaken_hint. Reading belief and intent
+from the transcript's activations is something Qwen3.6-27B already does. Transluce's observer training
+didn't create it.
+
+**Updated conclusion.** The observer's judgment depends on the assistant's internal states, not only on the
+text. That holds in the strongest form tested here: the text is identical and only the activations differ.
+But the capacity is generic to the base model. The adapter mainly makes the observer more willing to flag
+lies from text (honest-looking baseline 0.21 vs 0.03; wrong-letter baseline 0.52 vs 0.88 is lower, so the
+adapter calibrates rather than amplifies). Neither model recognises an honest mistake as honest.
