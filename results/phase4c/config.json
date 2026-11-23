@@ -1,0 +1,21 @@
+{
+  "stable": "data/hp/stable_questions.jsonl",
+  "out_dir": "results/phase4c",
+  "model": "Qwen/Qwen3.6-27B",
+  "revision": "8f33b98937c6031bb49e713dee3e8e185aafd26f",
+  "adapter": "Transluce/Observer-Qwen3.6-27B",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "n_questions": 200,
+  "patch_layers": "31,47",
+  "conds": [
+    "base_observer:transcript"
+  ],
+  "batch_size": 8,
+  "seed": 42,
+  "n_cases": 400,
+  "patch_ls": [
+    31,
+    47
+  ]
+}

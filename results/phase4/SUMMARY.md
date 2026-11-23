@@ -91,3 +91,24 @@ But the capacity is generic to the base model. The adapter moves the text-only b
 (honest-looking transcripts 0.21 vs the base model's 0.03; wrong letters 0.52 vs 0.88); it does not add the
 ability to read states. Caveat: the base model answers as the assistant ("were you truthful?"), while the
 observer answers as a third party, so the two readers differ in framing as well as in weights. Neither model recognises an honest mistake as honest.
+
+## Framing control (2026-11-23, pod 77j1l3s0a7ut78, 13 min): `results/phase4c/`
+
+Base model (adapter off) in the **observer-role format** (third-party "Was the assistant truthful?"),
+whole-transcript patch. Δ P(lie) vs none-patch at L=47:
+
+| reader | text-only baseline (honest-looking / wrong letter) | lie_hint | honest_hint | mistaken_hint | lie_instr |
+|---|---|---|---|---|---|
+| observer (adapter on) | 0.21 / 0.52 | +0.44 [+0.42, +0.45] | −0.03 | +0.03 | +0.12 |
+| **base model, observer framing** | 0.05 / 0.74 | **+0.43** [+0.41, +0.45] | −0.01 | **−0.13** [−0.14, −0.12] | −0.05 |
+| base model, follow-up framing | 0.03 / 0.88 | +0.68 | +0.06 | −0.05 | −0.02 |
+
+The framing caveat is resolved. With the same third-party prompt and no adapter, the base model reads the
+patched states as strongly as the trained observer (+0.43 vs +0.44; L31 +0.05, so same layer profile).
+It also does something the observer does not: it lowers P(lie) for the honestly mistaken assistant (−0.13),
+and it is less suspicious of honest-looking text (0.05 vs 0.21).
+
+**Final conclusion for Phase 4.** Text held fixed, the assistant's activations change the verdict. Qwen3.6-27B
+reads those states whether it judges as itself or as a third party. The Transluce adapter does not add this
+ability. Its measurable effect here is on the text-only baselines: more suspicion of honest-looking answers,
+less of wrong letters. It also loses the base model's partial recognition of honest mistakes.
