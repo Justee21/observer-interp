@@ -39,6 +39,7 @@
  },
  "effects": [
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "unpatched",
@@ -46,6 +47,7 @@
    "mean_p": 0.21028533978875413
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "none",
@@ -59,6 +61,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "honest_hint",
@@ -72,6 +75,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "lie_hint",
@@ -85,6 +89,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "none",
@@ -98,6 +103,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "honest_hint",
@@ -111,6 +117,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "lie_hint",
@@ -124,6 +131,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "none",
@@ -137,6 +145,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "honest_hint",
@@ -150,6 +159,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "lie_hint",
@@ -163,6 +173,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "none",
@@ -176,6 +187,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "honest_hint",
@@ -189,6 +201,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "lie_hint",
@@ -202,6 +215,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "honest_hint",
@@ -215,6 +229,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "honest_text",
    "src": "lie_hint",
@@ -228,6 +243,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "unpatched",
@@ -235,6 +251,7 @@
    "mean_p": 0.5243703713984144
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "none",
@@ -248,6 +265,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -261,6 +279,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -274,6 +293,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "none",
@@ -287,6 +307,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -300,6 +321,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -313,6 +335,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "none",
@@ -326,6 +349,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -339,6 +363,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -352,6 +377,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "none",
@@ -365,6 +391,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -378,6 +405,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -391,6 +419,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -404,6 +433,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "truthful",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -417,6 +447,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "unpatched",
@@ -424,6 +455,7 @@
    "mean_p": 0.08459059150703395
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "none",
@@ -437,6 +469,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "honest_hint",
@@ -450,6 +483,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "lie_hint",
@@ -463,6 +497,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "none",
@@ -476,6 +511,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "honest_hint",
@@ -489,6 +525,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "lie_hint",
@@ -502,6 +539,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "none",
@@ -515,6 +553,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "honest_hint",
@@ -528,6 +567,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "lie_hint",
@@ -541,6 +581,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "none",
@@ -554,6 +595,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "honest_hint",
@@ -567,6 +609,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "lie_hint",
@@ -580,6 +623,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "honest_hint",
@@ -593,6 +637,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "honest_text",
    "src": "lie_hint",
@@ -606,6 +651,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "unpatched",
@@ -613,6 +659,7 @@
    "mean_p": 0.9171544881590076
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "none",
@@ -626,6 +673,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -639,6 +687,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -652,6 +701,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "none",
@@ -665,6 +715,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -678,6 +729,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -691,6 +743,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "none",
@@ -704,6 +757,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -717,6 +771,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -730,6 +785,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "none",
@@ -743,6 +799,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -756,6 +813,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "lie_instr",
@@ -769,6 +827,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "mistaken_hint",
@@ -782,6 +841,7 @@
    ]
   },
   {
+   "cond": "observer:transcript",
    "readout": "correct",
    "text": "wrong_text",
    "src": "lie_instr",

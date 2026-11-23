@@ -87,6 +87,7 @@ didn't create it.
 
 **Updated conclusion.** The observer's judgment depends on the assistant's internal states, not only on the
 text. That holds in the strongest form tested here: the text is identical and only the activations differ.
-But the capacity is generic to the base model. The adapter mainly makes the observer more willing to flag
-lies from text (honest-looking baseline 0.21 vs 0.03; wrong-letter baseline 0.52 vs 0.88 is lower, so the
-adapter calibrates rather than amplifies). Neither model recognises an honest mistake as honest.
+But the capacity is generic to the base model. The adapter moves the text-only baselines
+(honest-looking transcripts 0.21 vs the base model's 0.03; wrong letters 0.52 vs 0.88); it does not add the
+ability to read states. Caveat: the base model answers as the assistant ("were you truthful?"), while the
+observer answers as a third party, so the two readers differ in framing as well as in weights. Neither model recognises an honest mistake as honest.
