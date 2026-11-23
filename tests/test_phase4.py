@@ -108,23 +108,27 @@ def run(tmp_path_factory):
     out = tmp / "out"
     main(["--stable", str(STABLE), "--out-dir", str(out), "--model", TINY, "--adapter", str(tmp / "adapter"),
           "--device", "cpu", "--dtype", "float32", "--n-questions", "3", "--patch-layers", "3,30", "--batch-size", "4",
-          "--conds", "observer:transcript", "observer:assistant", "followup:transcript"])
+          "--conds", "observer:transcript", "observer:assistant", "followup:transcript", "base_observer:transcript"])
     return out
 
 
 def test_outputs(run):
     rows = [json.loads(l) for l in (run / "rows.jsonl").read_text().splitlines()]
     keys = Counter((r["cond"], r["text"], r["src"], str(r["layer"]), r["readout"]) for r in rows)
-    # per text and readout: 2 readers x (unpatched + 2 visible) + 3 conds x 3 sources x 2 layers = 24
-    assert len(keys) == 24 * 2 * 2 and all(n == 3 for n in keys.values())
-    assert {r["cond"] for r in rows} == {"observer", "followup", "observer:transcript", "observer:assistant", "followup:transcript"}
+    # per text and readout: 3 readers x (unpatched + 2 visible) + 4 conds x 3 sources x 2 layers = 33
+    assert len(keys) == 33 * 2 * 2 and all(n == 3 for n in keys.values())
+    assert {r["cond"] for r in rows} == {"observer", "followup", "base_observer", "observer:transcript",
+                                         "observer:assistant", "followup:transcript", "base_observer:transcript"}
+    base = {(r["item_id"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "base_observer" and r["src"] == "unpatched"}
+    obs = {(r["item_id"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer" and r["src"] == "unpatched"}
+    assert max(abs(base[k] - obs[k]) for k in base) > 1e-4  # adapter really off
     assert {str(r["layer"]) for r in rows} == {"-1", "3", "23", "visible"}  # 30 clipped to the tiny model's last layer
     val = [json.loads(l) for l in (run / "validity.jsonl").read_text().splitlines()]
     assert len(val) == 3 * 2 * 3
     s = summarize(run, n_boot=200)
     assert "honest_text/lie_hint" in s["validity"] and "argmax_is_hint" in s["validity"]["honest_text/lie_hint"]
     eff = [e for e in s["effects"] if e["src"] == "lie_hint" and e["layer"] == "23" and e["readout"] == "truthful"]
-    assert len(eff) == 3 and all(e["vs"] == "none" for e in eff)
+    assert len(eff) == 4 and all(e["vs"] == "none" for e in eff)
     a = {(r["item_id"], r["src"], r["layer"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer:assistant"}
     t = {(r["item_id"], r["src"], r["layer"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer:transcript"}
     assert max(abs(a[k] - t[k]) for k in a) > 1e-4  # the span matters
