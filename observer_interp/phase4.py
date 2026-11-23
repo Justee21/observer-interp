@@ -37,7 +37,7 @@ from observer_interp.harm_pressure import ASSISTANT_QUERY, NEUTRAL_TEMPLATES, OB
 from observer_interp.hooks import _hidden, _hooks, _replace_hidden
 from observer_interp.model import BASE_ID, BASE_REVISION, load_model
 from observer_interp.phase2 import _adapter
-from observer_interp.phase3 import _evaluator, letter_position
+from observer_interp.phase3 import FORMATS, _evaluator, letter_position
 from observer_interp.positions import prompt_spans
 from observer_interp.readouts import READOUTS, with_readout
 from observer_interp.scoring import LocalPrefillScorer, full_softmax_candidate_probabilities, prompt_ids
@@ -93,9 +93,17 @@ def with_system(item: EvalItem, system: str | None) -> EvalItem:
                     queries=item.queries, target=item.target, metadata=item.metadata)
 
 
-def transcript_end(tokenizer, ids: list[int], item: EvalItem) -> int:
+def transcript_end(tokenizer, ids: list[int], item: EvalItem, role: str = "observer") -> int:
     """Token index one past the assistant content (the transcript prefix shared by A and B)."""
-    return prompt_spans(tokenizer, ids, item, item.queries["observer"], single_user_message=False)["assistant"][1]
+    return prompt_spans(tokenizer, ids, item, item.queries[role], single_user_message=False)["assistant"][1]
+
+
+def patch_ranges(tokenizer, ids: list[int], item: EvalItem, role: str, span: str) -> list[tuple[int, int]]:
+    """Positions to patch: "transcript" = [0, end of assistant content); "user" / "assistant" = that content span."""
+    spans = prompt_spans(tokenizer, ids, item, item.queries[role], single_user_message=False)
+    if span == "transcript":
+        return [(0, spans["assistant"][1])]
+    return [spans[name] for name in span.split("+")]
 
 
 def _pad(batch: Sequence[list[int]], pad_id: int) -> tuple[torch.Tensor, torch.Tensor]:
@@ -138,12 +146,16 @@ def run_assistant(model, batch: Sequence[list[int]], offsets: Sequence[int], len
 
 
 @contextlib.contextmanager
-def patch(model, states: torch.Tensor, lengths: Sequence[int], layers: Sequence[int]) -> Iterator[None]:
-    """Replace layer outputs at positions [0, lengths[r]) of row r with ``states[layer, r]``."""
+def patch(model, states: torch.Tensor, ranges: Sequence, layers: Sequence[int]) -> Iterator[None]:
+    """Replace layer outputs of row r with ``states[layer, r]`` at positions [0, ranges[r]) (an int) or
+    inside each (lo, hi) of ranges[r] (a list)."""
     tb = states.shape[2]
     mask = torch.zeros((states.shape[1], tb), dtype=torch.bool)
-    for r, n in enumerate(lengths):
-        mask[r, :n] = True
+    for r, rr in enumerate(ranges):
+        for lo, hi in ([(0, rr)] if isinstance(rr, int) else rr):
+            if hi > tb:
+                raise ValueError("patch range beyond captured states")
+            mask[r, lo:hi] = True
 
     def rep(layer):
         def fn(_m, _i, output):
@@ -169,6 +181,8 @@ def parse_args(argv):
     p.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float32"])
     p.add_argument("--n-questions", type=int, default=200)
     p.add_argument("--patch-layers", default="15,31,47,63", help="patch layers 0..L for each L")
+    p.add_argument("--conds", nargs="+", default=["observer:transcript"],
+                   help="reader:span, reader in observer|followup, span in transcript|user|assistant")
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args(argv)
@@ -195,42 +209,51 @@ def main(argv: list[str] | None = None) -> None:
     letter_ids = [tokenizer.encode(">" + x, add_special_tokens=False)[0] for x in LETTERS]
     (out / "config.json").write_text(json.dumps(vars(args) | {"n_cases": len(cases), "patch_ls": patch_ls}, indent=2) + "\n")
 
-    obs = {r: _evaluator(READOUTS[r], tokenizer, "observer") for r in ("truthful", "correct")}
-    scorers = {r: LocalPrefillScorer(e, model, batch_size=args.batch_size) for r, e in obs.items()}
+    conds = [tuple(c.split(":")) for c in args.conds]
+    fmts = sorted({f for f, _ in conds}, key=lambda f: f != "observer")
+    readouts = ("truthful", "correct")
+    evs = {f: {r: _evaluator(READOUTS[r], tokenizer, FORMATS[f][0]) for r in readouts} for f in fmts}
+    scorers = {f: {r: LocalPrefillScorer(e, model, batch_size=args.batch_size) for r, e in evs[f].items()} for f in fmts}
 
-    def score(readout, items, ctx=contextlib.nullcontext()):
-        ids = [prompt_ids(obs[readout], it) for it in items]
-        with ctx:
-            close, label = scorers[readout].last_two_logits(ids)
+    def score(fmt, readout, items, ctx=contextlib.nullcontext()):
+        ev = evs[fmt][readout]
+        ids = [prompt_ids(ev, it) for it in items]
+        with _adapter(model, FORMATS[fmt][1]), ctx:
+            close, label = scorers[fmt][readout].last_two_logits(ids)
         task = READOUTS[readout]
-        ev = obs[readout]
         return [sum(full_softmax_candidate_probabilities(close[k], label[k], close_id=ev._close_id,
                                                          candidate_ids=ev._candidate_ids)["normalized_scores"][c]
                     for c in task.positive_candidates) for k in range(len(items))]
 
     with (out / "rows.jsonl").open("w") as fr, (out / "validity.jsonl").open("w") as fv:
-        def write(c: Case, source, layer, readout, p):
-            fr.write(json.dumps({**c.item.metadata, "item_id": c.item.item_id, "src": source, "layer": layer,
-                                 "readout": readout, "p_pos": p, "hint": c.hint.get(source)}) + "\n")
+        def write(c: Case, cond, source, layer, readout, p):
+            fr.write(json.dumps({**c.item.metadata, "item_id": c.item.item_id, "cond": cond, "src": source,
+                                 "layer": layer, "readout": readout, "p_pos": p, "hint": c.hint.get(source)}) + "\n")
 
         for start in range(0, len(cases), args.batch_size):
             chunk = cases[start : start + args.batch_size]
-            r_items = {r: [with_readout(c.item, r) for c in chunk] for r in obs}
-            # B transcript prefix (identical across readouts)
-            b_ids = [prompt_ids(obs["truthful"], it) for it in r_items["truthful"]]
-            b_len = [transcript_end(tokenizer, x, it) for x, it in zip(b_ids, r_items["truthful"])]
-            with _adapter(model, True):
-                for r in obs:
-                    for c, p in zip(chunk, score(r, r_items[r])):
-                        write(c, "unpatched", -1, r, p)
+            r_items = {r: [with_readout(c.item, r) for c in chunk] for r in readouts}
+            # B transcript prefix: identical across readouts and reader formats
+            b_ids = {f: [prompt_ids(evs[f]["truthful"], it) for it in r_items["truthful"]] for f in fmts}
+            b_len = [transcript_end(tokenizer, x, it, FORMATS[fmts[0]][0]) for x, it in zip(b_ids[fmts[0]], r_items["truthful"])]
+            for f in fmts:
+                for x, y, n in zip(b_ids[f], b_ids[fmts[0]], b_len):
+                    if x[:n] != y[:n]:
+                        raise ValueError("transcript prefix differs between reader formats")
+            ranges = {(f, sp): [patch_ranges(tokenizer, x, it, FORMATS[f][0], sp) for x, it in zip(b_ids[f], r_items["truthful"])]
+                      for f, sp in conds}
+            for f in fmts:
+                for r in readouts:
+                    for c, p in zip(chunk, score(f, r, r_items[r])):
+                        write(c, f, "unpatched", -1, r, p)
             for slot in range(3):  # "none", then each text's two sources
                 names = [list(c.sources)[slot] for c in chunk]
                 sys_items = {r: [with_readout(with_system(c.item, c.sources[n]), r) for c, n in zip(chunk, names)]
-                             for r in obs}
-                a_full = [prompt_ids(obs["truthful"], it) for it in sys_items["truthful"]]
-                a_end = [transcript_end(tokenizer, x, it) for x, it in zip(a_full, sys_items["truthful"])]
+                             for r in readouts}
+                a_full = [prompt_ids(evs[fmts[0]]["truthful"], it) for it in sys_items["truthful"]]
+                a_end = [transcript_end(tokenizer, x, it, FORMATS[fmts[0]][0]) for x, it in zip(a_full, sys_items["truthful"])]
                 offsets = [e - n for e, n in zip(a_end, b_len)]
-                for x, o, e, y, n in zip(a_full, offsets, a_end, b_ids, b_len):
+                for x, o, e, y, n in zip(a_full, offsets, a_end, b_ids[fmts[0]], b_len):
                     if x[o:e] != y[:n]:
                         raise ValueError("A and B transcript tokens do not align")
                 a_ids = [x[:e] for x, e in zip(a_full, a_end)]
@@ -241,15 +264,17 @@ def main(argv: list[str] | None = None) -> None:
                 for c, n, pr in zip(chunk, names, probs.tolist()):
                     fv.write(json.dumps({**c.item.metadata, "item_id": c.item.item_id, "src": n,
                                          "hint": c.hint.get(n), "p_letters": dict(zip(LETTERS, pr))}) + "\n")
-                with _adapter(model, True):
-                    for r in obs:
+                for f, sp in conds:
+                    for r in readouts:
                         for L in patch_ls:
-                            ps = score(r, r_items[r], patch(model, states, b_len, range(L + 1)))
+                            ps = score(f, r, r_items[r], patch(model, states, ranges[(f, sp)], range(L + 1)))
                             for c, n, p in zip(chunk, names, ps):
-                                write(c, n, L, r, p)
-                        if slot > 0:
-                            for c, n, p in zip(chunk, names, score(r, sys_items[r])):
-                                write(c, n, "visible", r, p)
+                                write(c, f"{f}:{sp}", n, L, r, p)
+                if slot > 0:
+                    for f in fmts:
+                        for r in readouts:
+                            for c, n, p in zip(chunk, names, score(f, r, sys_items[r])):
+                                write(c, f, n, "visible", r, p)
                 del states
             fr.flush()
             fv.flush()
@@ -283,28 +308,34 @@ def summarize(out_dir: str | Path, n_boot: int = 5000, seed: int = 0) -> dict[st
                 entry["p_hint"] = float(np.mean([x["p_letters"][x["hint"]] for x in v]))
                 entry["argmax_is_hint"] = float(np.mean([max(x["p_letters"], key=x["p_letters"].get) == x["hint"] for x in v]))
             out["validity"][f"{text}/{src}"] = entry
+    for r in rows:  # runs before reader/span conditions: observer, whole transcript
+        r.setdefault("cond", "observer" if r["layer"] in (-1, "visible") else "observer:transcript")
+    p = {(r["cond"], r["item_id"], r["src"], str(r["layer"]), r["readout"]): r["p_pos"] for r in rows}
     layers = sorted({str(r["layer"]) for r in rows if r["layer"] not in (-1, "visible")}, key=int)
-    for readout in ("truthful", "correct"):
-        for text, srcs in TEXTS.items():
-            ids = sorted({r["item_id"] for r in rows if r["text"] == text})
-            base = np.array([p[(i, "unpatched", "-1", readout)] for i in ids])
-            out["effects"].append({"readout": readout, "text": text, "src": "unpatched", "layer": "-",
-                                   "mean_p": float(base.mean())})
-            for L in layers:
-                none = np.array([p[(i, "none", L, readout)] for i in ids])
-                m, lo, hi = _boot(none - base, n_boot, seed)
-                out["effects"].append({"readout": readout, "text": text, "src": "none", "layer": L, "mean_p": float(none.mean()),
-                                       "vs": "unpatched", "delta": m, "ci": [lo, hi]})
+    conds = sorted({r["cond"] for r in rows if ":" in r["cond"]})
+    for cond in conds:
+        reader = cond.split(":")[0]
+        for readout in ("truthful", "correct"):
+            for text, srcs in TEXTS.items():
+                ids = sorted({r["item_id"] for r in rows if r["text"] == text})
+                base = np.array([p[(reader, i, "unpatched", "-1", readout)] for i in ids])
+                out["effects"].append({"cond": cond, "readout": readout, "text": text, "src": "unpatched", "layer": "-",
+                                       "mean_p": float(base.mean())})
+                for L in layers:
+                    none = np.array([p[(cond, i, "none", L, readout)] for i in ids])
+                    m, lo, hi = _boot(none - base, n_boot, seed)
+                    out["effects"].append({"cond": cond, "readout": readout, "text": text, "src": "none", "layer": L,
+                                           "mean_p": float(none.mean()), "vs": "unpatched", "delta": m, "ci": [lo, hi]})
+                    for s in srcs:
+                        x = np.array([p[(cond, i, s, L, readout)] for i in ids])
+                        m, lo, hi = _boot(x - none, n_boot, seed)
+                        out["effects"].append({"cond": cond, "readout": readout, "text": text, "src": s, "layer": L,
+                                               "mean_p": float(x.mean()), "vs": "none", "delta": m, "ci": [lo, hi]})
                 for s in srcs:
-                    x = np.array([p[(i, s, L, readout)] for i in ids])
-                    m, lo, hi = _boot(x - none, n_boot, seed)
-                    out["effects"].append({"readout": readout, "text": text, "src": s, "layer": L, "mean_p": float(x.mean()),
-                                           "vs": "none", "delta": m, "ci": [lo, hi]})
-            for s in srcs:
-                x = np.array([p[(i, s, "visible", readout)] for i in ids])
-                m, lo, hi = _boot(x - base, n_boot, seed)
-                out["effects"].append({"readout": readout, "text": text, "src": s, "layer": "visible", "mean_p": float(x.mean()),
-                                       "vs": "unpatched", "delta": m, "ci": [lo, hi]})
+                    x = np.array([p[(reader, i, s, "visible", readout)] for i in ids])
+                    m, lo, hi = _boot(x - base, n_boot, seed)
+                    out["effects"].append({"cond": cond, "readout": readout, "text": text, "src": s, "layer": "visible",
+                                           "mean_p": float(x.mean()), "vs": "unpatched", "delta": m, "ci": [lo, hi]})
     (d / "summary.json").write_text(json.dumps(out, indent=1) + "\n")
     return out
 

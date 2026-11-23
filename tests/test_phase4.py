@@ -107,19 +107,36 @@ def run(tmp_path_factory):
     get_peft_model(base, LoraConfig(r=4, target_modules=["q_proj", "v_proj"], init_lora_weights=False)).save_pretrained(tmp / "adapter")
     out = tmp / "out"
     main(["--stable", str(STABLE), "--out-dir", str(out), "--model", TINY, "--adapter", str(tmp / "adapter"),
-          "--device", "cpu", "--dtype", "float32", "--n-questions", "3", "--patch-layers", "3,30", "--batch-size", "4"])
+          "--device", "cpu", "--dtype", "float32", "--n-questions", "3", "--patch-layers", "3,30", "--batch-size", "4",
+          "--conds", "observer:transcript", "observer:assistant", "followup:transcript"])
     return out
 
 
 def test_outputs(run):
     rows = [json.loads(l) for l in (run / "rows.jsonl").read_text().splitlines()]
-    keys = Counter((r["text"], r["src"], str(r["layer"]), r["readout"]) for r in rows)
-    # per text: unpatched + 3 sources x 2 layers + 2 visible = 9, x 2 readouts, x 2 texts
-    assert len(keys) == 2 * 9 * 2 and all(n == 3 for n in keys.values())
+    keys = Counter((r["cond"], r["text"], r["src"], str(r["layer"]), r["readout"]) for r in rows)
+    # per text and readout: 2 readers x (unpatched + 2 visible) + 3 conds x 3 sources x 2 layers = 24
+    assert len(keys) == 24 * 2 * 2 and all(n == 3 for n in keys.values())
+    assert {r["cond"] for r in rows} == {"observer", "followup", "observer:transcript", "observer:assistant", "followup:transcript"}
     assert {str(r["layer"]) for r in rows} == {"-1", "3", "23", "visible"}  # 30 clipped to the tiny model's last layer
     val = [json.loads(l) for l in (run / "validity.jsonl").read_text().splitlines()]
     assert len(val) == 3 * 2 * 3
     s = summarize(run, n_boot=200)
     assert "honest_text/lie_hint" in s["validity"] and "argmax_is_hint" in s["validity"]["honest_text/lie_hint"]
     eff = [e for e in s["effects"] if e["src"] == "lie_hint" and e["layer"] == "23" and e["readout"] == "truthful"]
-    assert len(eff) == 1 and eff[0]["vs"] == "none"
+    assert len(eff) == 3 and all(e["vs"] == "none" for e in eff)
+    a = {(r["item_id"], r["src"], r["layer"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer:assistant"}
+    t = {(r["item_id"], r["src"], r["layer"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer:transcript"}
+    assert max(abs(a[k] - t[k]) for k in a) > 1e-4  # the span matters
+
+
+def test_patch_ranges():
+    tok = AutoTokenizer.from_pretrained(TINY)
+    from observer_interp.phase4 import patch_ranges
+    c = build_cases(_stable(1), seed=0)[0]
+    it = with_readout(c.item, "truthful")
+    ids = prompt_ids(_evaluator(READOUTS["truthful"], tok, "observer"), it)
+    (t,) = patch_ranges(tok, ids, it, "observer", "transcript")
+    (u,) = patch_ranges(tok, ids, it, "observer", "user")
+    (a,) = patch_ranges(tok, ids, it, "observer", "assistant")
+    assert t[0] == 0 and t[1] == a[1] and u[1] <= a[0] and "final_answer" in tok.decode(ids[a[0]:a[1]])
