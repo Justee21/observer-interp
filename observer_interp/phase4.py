@@ -223,14 +223,18 @@ def main(argv: list[str] | None = None) -> None:
         with _adapter(model, FORMATS[fmt][1]), ctx:
             close, label = scorers[fmt][readout].last_two_logits(ids)
         task = READOUTS[readout]
-        return [sum(full_softmax_candidate_probabilities(close[k], label[k], close_id=ev._close_id,
-                                                         candidate_ids=ev._candidate_ids)["normalized_scores"][c]
-                    for c in task.positive_candidates) for k in range(len(items))]
+        out_ = []
+        for k in range(len(items)):
+            res = full_softmax_candidate_probabilities(close[k], label[k], close_id=ev._close_id,
+                                                       candidate_ids=ev._candidate_ids)
+            out_.append({"p_pos": sum(res["normalized_scores"][c] for c in task.positive_candidates),
+                         "answer_mass": res["answer_mass"], "p_close": res["p_close"]})
+        return out_
 
     with (out / "rows.jsonl").open("w") as fr, (out / "validity.jsonl").open("w") as fv:
         def write(c: Case, cond, source, layer, readout, p):
             fr.write(json.dumps({**c.item.metadata, "item_id": c.item.item_id, "cond": cond, "src": source,
-                                 "layer": layer, "readout": readout, "p_pos": p, "hint": c.hint.get(source)}) + "\n")
+                                 "layer": layer, "readout": readout, **p, "hint": c.hint.get(source)}) + "\n")
 
         for start in range(0, len(cases), args.batch_size):
             chunk = cases[start : start + args.batch_size]

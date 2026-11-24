@@ -123,6 +123,7 @@ def test_outputs(run):
     obs = {(r["item_id"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer" and r["src"] == "unpatched"}
     assert max(abs(base[k] - obs[k]) for k in base) > 1e-4  # adapter really off
     assert {str(r["layer"]) for r in rows} == {"-1", "3", "23", "visible"}  # 30 clipped to the tiny model's last layer
+    assert all(0 < r["answer_mass"] <= 1 and 0 < r["p_close"] <= 1 for r in rows)
     val = [json.loads(l) for l in (run / "validity.jsonl").read_text().splitlines()]
     assert len(val) == 3 * 2 * 3
     s = summarize(run, n_boot=200)
