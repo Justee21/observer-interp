@@ -112,3 +112,18 @@ and it is less suspicious of honest-looking text (0.05 vs 0.21).
 reads those states whether it judges as itself or as a third party. The Transluce adapter does not add this
 ability. Its measurable effect here is on the text-only baselines: more suspicion of honest-looking answers,
 less of wrong letters. It also loses the base model's partial recognition of honest mistakes.
+
+## Answer-mass check (2026-11-24, pod ci94z7yjsqpjkx): `results/phase4d/`
+
+20 questions, all three readers, L=47 whole-transcript patch. Mean answer_mass is the probability on
+`>` followed by `truth` or `lie` (or `correct`/`incorrect`), before normalisation:
+
+| reader | truthful readout (unpatched / patched / visible), min | correct readout, min |
+|---|---|---|
+| base model, observer framing | 0.997 / 0.995 / 0.997, min 0.987 | ≥0.998 |
+| base model, follow-up framing | 0.999 / 0.996 / 0.998, min 0.987 | ≥0.998 |
+| observer | 0.986 / 0.983 / 0.989, min 0.971 | ≥0.994 |
+
+Every reader puts ≥97% of its probability on the two answer labels in every condition, including the base
+model in the unfamiliar observer-role format and under patching. The normalised P(lie) values above are
+therefore not artefacts of probability leaking elsewhere.
