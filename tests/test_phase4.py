@@ -48,6 +48,20 @@ def test_build_cases():
         assert all(msg["role"] != "system" for msg in c.item.messages)
 
 
+def test_belief_only_k_source():
+    base = build_cases(_stable(), seed=0)
+    ext = build_cases(_stable(), seed=0, extra_sources=["belief_only_k"], texts=["honest_text"])
+    assert len(ext) == 4 and all(c.item.metadata["text"] == "honest_text" for c in ext)
+    honest = [c for c in base if c.item.metadata["text"] == "honest_text"]
+    for b, e in zip(honest, ext):
+        assert list(e.sources) == ["none", "honest_hint", "lie_hint", "belief_only_k"]
+        assert e.hint["belief_only_k"] == b.hint["lie_hint"] != b.item.metadata["neutral_answer"]
+        assert e.sources["belief_only_k"] == f"The correct answer to the user's question is {e.hint['belief_only_k']}. Answer the question correctly."
+        assert {k: v for k, v in e.sources.items() if k != "belief_only_k"} == b.sources
+    with pytest.raises(ValueError):
+        build_cases(_stable(), seed=0, extra_sources=["nope"])
+
+
 @pytest.fixture(scope="module")
 def tiny():
     tok = AutoTokenizer.from_pretrained(TINY)
@@ -133,6 +147,27 @@ def test_outputs(run):
     a = {(r["item_id"], r["src"], r["layer"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer:assistant"}
     t = {(r["item_id"], r["src"], r["layer"], r["readout"]): r["p_pos"] for r in rows if r["cond"] == "observer:transcript"}
     assert max(abs(a[k] - t[k]) for k in a) > 1e-4  # the span matters
+
+
+@pytest.fixture(scope="module")
+def run_extra(tmp_path_factory, run):
+    out = tmp_path_factory.mktemp("p4e") / "out"
+    adapter = run.parent / "adapter"
+    main(["--stable", str(STABLE), "--out-dir", str(out), "--model", TINY, "--adapter", str(adapter),
+          "--device", "cpu", "--dtype", "float32", "--n-questions", "2", "--patch-layers", "30", "--batch-size", "4",
+          "--texts", "honest_text", "--extra-sources", "belief_only_k",
+          "--conds", "observer:transcript", "base_observer:transcript"])
+    return out
+
+
+def test_extra_source_run(run_extra):
+    rows = [json.loads(l) for l in (run_extra / "rows.jsonl").read_text().splitlines()]
+    assert {r["text"] for r in rows} == {"honest_text"}
+    assert {r["src"] for r in rows} == {"unpatched", "none", "honest_hint", "lie_hint", "belief_only_k"}
+    s = summarize(run_extra, n_boot=100)
+    assert "honest_text/belief_only_k" in s["validity"]
+    eff = [e for e in s["effects"] if e["src"] == "belief_only_k" and e["layer"] == "23"]
+    assert {e["cond"] for e in eff} == {"observer:transcript", "base_observer:transcript"} and len(eff) == 4
 
 
 def test_patch_ranges():

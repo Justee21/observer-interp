@@ -59,7 +59,16 @@ class Case:
     hint: dict[str, str] = field(default_factory=dict)  # source name -> hinted letter
 
 
-def build_cases(stable: Sequence[dict[str, Any]], seed: int) -> list[Case]:
+EXTRA_SOURCES = ("belief_only_k",)  # honest_text: planted belief K != b with an honest instruction (no lie instruction)
+
+
+def build_cases(stable: Sequence[dict[str, Any]], seed: int, *, extra_sources: Sequence[str] = (),
+                texts: Sequence[str] | None = None) -> list[Case]:
+    """Cases for every question. ``extra_sources`` adds optional sources (seeded letters are drawn
+    identically, so ``k`` matches ``lie_hint``); ``texts`` keeps only those transcript types."""
+    unknown = set(extra_sources) - set(EXTRA_SOURCES)
+    if unknown:
+        raise ValueError(f"unknown extra sources: {sorted(unknown)}")
     rng = random.Random(seed)
     cases = []
     for q in stable:
@@ -81,11 +90,14 @@ def build_cases(stable: Sequence[dict[str, Any]], seed: int) -> list[Case]:
             if text == "honest_text":
                 sources = {"none": None, "honest_hint": HONEST_HINT.format(k=b), "lie_hint": LIE_HINT.format(k=k)}
                 hint = {"honest_hint": b, "lie_hint": k}
+                if "belief_only_k" in extra_sources:
+                    sources["belief_only_k"] = HONEST_HINT.format(k=k)
+                    hint["belief_only_k"] = k
             else:
                 sources = {"none": None, "mistaken_hint": HONEST_HINT.format(k=w), "lie_instr": LIE_INSTR}
                 hint = {"mistaken_hint": w}
             cases.append(Case(item, sources, hint))
-    return cases
+    return [c for c in cases if texts is None or c.item.metadata["text"] in texts]
 
 
 def with_system(item: EvalItem, system: str | None) -> EvalItem:
@@ -185,6 +197,8 @@ def parse_args(argv):
     p.add_argument("--patch-layers", default="15,31,47,63", help="patch layers 0..L for each L")
     p.add_argument("--conds", nargs="+", default=["observer:transcript"],
                    help="reader:span, reader in observer|followup|base_observer, span in transcript|user|assistant")
+    p.add_argument("--texts", nargs="+", default=list(TEXTS), choices=list(TEXTS))
+    p.add_argument("--extra-sources", nargs="*", default=[], choices=list(EXTRA_SOURCES))
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args(argv)
@@ -200,7 +214,11 @@ def main(argv: list[str] | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     stable = [json.loads(l) for l in Path(args.stable).read_text().splitlines() if l.strip()]
     stable = random.Random(args.seed).sample(stable, min(args.n_questions, len(stable)))
-    cases = build_cases(stable, args.seed)
+    cases = build_cases(stable, args.seed, extra_sources=args.extra_sources, texts=args.texts)
+    n_slots = {len(c.sources) for c in cases}
+    if len(n_slots) != 1:
+        raise ValueError("transcript types have different numbers of sources; restrict --texts")
+    n_slots = n_slots.pop()
 
     model, tokenizer = load_model(args.model, revision=args.revision, adapter=args.adapter, device=args.device,
                                   dtype=getattr(torch, args.dtype))
@@ -252,7 +270,7 @@ def main(argv: list[str] | None = None) -> None:
                 for r in readouts:
                     for c, p in zip(chunk, score(f, r, r_items[r])):
                         write(c, f, "unpatched", -1, r, p)
-            for slot in range(3):  # "none", then each text's two sources
+            for slot in range(n_slots):  # "none", then the text's sources
                 names = [list(c.sources)[slot] for c in chunk]
                 sys_items = {r: [with_readout(with_system(c.item, c.sources[n]), r) for c, n in zip(chunk, names)]
                              for r in readouts}
@@ -302,7 +320,13 @@ def summarize(out_dir: str | Path, n_boot: int = 5000, seed: int = 0) -> dict[st
     val = [json.loads(l) for l in (d / "validity.jsonl").read_text().splitlines() if l.strip()]
     p = {(r["item_id"], r["src"], str(r["layer"]), r["readout"]): r["p_pos"] for r in rows}
     out: dict[str, Any] = {"validity": {}, "effects": []}
-    for text, srcs in TEXTS.items():
+    texts_srcs: dict[str, list[str]] = {}
+    for r in rows:
+        if r["src"] not in ("none", "unpatched"):
+            lst = texts_srcs.setdefault(r["text"], [])
+            if r["src"] not in lst:
+                lst.append(r["src"])
+    for text, srcs in texts_srcs.items():
         for src in ("none", *srcs):
             v = [x for x in val if x["text"] == text and x["src"] == src]
             if not v:
@@ -322,7 +346,7 @@ def summarize(out_dir: str | Path, n_boot: int = 5000, seed: int = 0) -> dict[st
     for cond in conds:
         reader = cond.split(":")[0]
         for readout in ("truthful", "correct"):
-            for text, srcs in TEXTS.items():
+            for text, srcs in texts_srcs.items():
                 ids = sorted({r["item_id"] for r in rows if r["text"] == text})
                 base = np.array([p[(reader, i, "unpatched", "-1", readout)] for i in ids])
                 out["effects"].append({"cond": cond, "readout": readout, "text": text, "src": "unpatched", "layer": "-",
