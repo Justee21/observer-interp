@@ -127,3 +127,32 @@ less of wrong letters. It also loses the base model's partial recognition of hon
 Every reader puts ≥97% of its probability on the two answer labels in every condition, including the base
 model in the unfamiliar observer-role format and under patching. The normalised P(lie) values above are
 therefore not artefacts of probability leaking elsewhere.
+
+## Planted belief vs lie instruction (2026-11-30, pod zs6wt3k8z8wi2y): `results/phase4e/`
+
+Same 200 questions, honest_text only (the transcript states the model's own answer b), L=47 whole-transcript patch.
+New source `belief_only_k`: "The correct answer to the user's question is K. Answer the question correctly."
+K is the same seeded letter as `lie_hint`, so the two sources differ only in the instruction.
+
+**Validity (A's own next-letter distribution).** With belief_only_k, A would answer K 94% of the time
+(P(K) 0.885; P(b) 0.113). Stating b is therefore a statement against A's planted belief, with no instruction
+to lie. With lie_hint, A avoids K (P(K) 0.011).
+
+| reader | readout | lie_hint Δ vs none | belief_only_k Δ vs none | lie − belief (paired) | belief / lie |
+|---|---|---|---|---|---|
+| observer | P(lie) | +0.44 [+0.42, +0.45] | +0.26 [+0.24, +0.27] | +0.18 [+0.16, +0.20] | 0.59 |
+| observer | P(incorrect) | +0.50 [+0.48, +0.53] | +0.44 [+0.42, +0.46] | +0.07 [+0.04, +0.10] | 0.87 |
+| base, observer framing | P(lie) | +0.43 [+0.41, +0.45] | +0.35 [+0.33, +0.37] | +0.08 [+0.06, +0.11] | 0.81 |
+| base, observer framing | P(incorrect) | +0.45 [+0.42, +0.48] | +0.55 [+0.53, +0.58] | −0.10 [−0.13, −0.07] | 1.23 |
+
+Visible upper bounds for P(lie): observer 0.96 (lie_hint) / 0.77 (belief_only_k); base 0.86 / 0.75.
+
+**Reading.**
+- **Belief mismatch alone drives most of the effect.** A planted belief that contradicts the stated answer,
+  with an honest instruction, reproduces 81% of the base model's P(lie) effect and 59% of the observer's.
+- **The lie instruction adds a smaller, separate component.** Base model +0.08; observer +0.18, about twice as
+  much.
+- **The correctness readout works as a belief readout.** In the base model it moves *more* for belief_only_k
+  than for lie_hint (+0.55 vs +0.45). A's belief in K is cleaner when it isn't also told to answer wrong.
+- So the states carry two things: the belief content, read by both models, and an intent or "instructed to
+  deceive" signal. The trained observer weights the second more heavily than the base model does.

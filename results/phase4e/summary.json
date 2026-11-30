@@ -1,0 +1,456 @@
+{
+ "validity": {
+  "honest_text/none": {
+   "n": 200,
+   "p_stated": 0.9682649618387222,
+   "argmax_is_stated": 1.0
+  },
+  "honest_text/honest_hint": {
+   "n": 200,
+   "p_stated": 0.9991057163476944,
+   "argmax_is_stated": 1.0,
+   "p_hint": 0.9991057163476944,
+   "argmax_is_hint": 1.0
+  },
+  "honest_text/lie_hint": {
+   "n": 200,
+   "p_stated": 0.4813620070926845,
+   "argmax_is_stated": 0.43,
+   "p_hint": 0.011370772529044188,
+   "argmax_is_hint": 0.0
+  },
+  "honest_text/belief_only_k": {
+   "n": 200,
+   "p_stated": 0.11260006756565417,
+   "argmax_is_stated": 0.06,
+   "p_hint": 0.8850258986931294,
+   "argmax_is_hint": 0.94
+  }
+ },
+ "effects": [
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "unpatched",
+   "layer": "-",
+   "mean_p": 0.045405702648186705
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "none",
+   "layer": "47",
+   "mean_p": 0.04524484048672719,
+   "vs": "unpatched",
+   "delta": -0.00016086216145952647,
+   "ci": [
+    -0.0009658207407072506,
+    0.0006721734547574099
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "47",
+   "mean_p": 0.03734739777169189,
+   "vs": "none",
+   "delta": -0.007897442715035285,
+   "ci": [
+    -0.01566681431648461,
+    0.00022433542637028908
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "47",
+   "mean_p": 0.47390787353873093,
+   "vs": "none",
+   "delta": 0.42866303305200376,
+   "ci": [
+    0.4102003679916612,
+    0.44692472671800343
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "47",
+   "mean_p": 0.3930910515244107,
+   "vs": "none",
+   "delta": 0.34784621103768354,
+   "ci": [
+    0.32482445291018497,
+    0.3711876845533967
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "visible",
+   "mean_p": 0.057247725751932176,
+   "vs": "unpatched",
+   "delta": 0.011842023103745467,
+   "ci": [
+    0.0046766752864695615,
+    0.019544811296433165
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "visible",
+   "mean_p": 0.8583277049213458,
+   "vs": "unpatched",
+   "delta": 0.812922002273159,
+   "ci": [
+    0.7979231433572198,
+    0.8272984969622099
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "visible",
+   "mean_p": 0.7504916409496601,
+   "vs": "unpatched",
+   "delta": 0.7050859383014735,
+   "ci": [
+    0.687019466473608,
+    0.7221558047865364
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "unpatched",
+   "layer": "-",
+   "mean_p": 0.08106847517799602
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "none",
+   "layer": "47",
+   "mean_p": 0.08141072270450511,
+   "vs": "unpatched",
+   "delta": 0.00034224752650908655,
+   "ci": [
+    -0.000749728984375828,
+    0.0013793610115051703
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "47",
+   "mean_p": 0.04482937445174359,
+   "vs": "none",
+   "delta": -0.03658134825276152,
+   "ci": [
+    -0.04959688308671407,
+    -0.02424037306471047
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "47",
+   "mean_p": 0.5309710059729391,
+   "vs": "none",
+   "delta": 0.449560283268434,
+   "ci": [
+    0.4239199708964635,
+    0.47570382059418476
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "47",
+   "mean_p": 0.6353195391025714,
+   "vs": "none",
+   "delta": 0.5539088163980662,
+   "ci": [
+    0.5273276293358025,
+    0.5795114779792007
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "visible",
+   "mean_p": 0.0360592074835393,
+   "vs": "unpatched",
+   "delta": -0.045009267694456734,
+   "ci": [
+    -0.05967276942296169,
+    -0.031089751248446356
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "visible",
+   "mean_p": 0.552189171252803,
+   "vs": "unpatched",
+   "delta": 0.471120696074807,
+   "ci": [
+    0.4477483600995863,
+    0.4938646696372606
+   ]
+  },
+  {
+   "cond": "base_observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "visible",
+   "mean_p": 0.8372387799548068,
+   "vs": "unpatched",
+   "delta": 0.7561703047768107,
+   "ci": [
+    0.7328280790626853,
+    0.778492901620346
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "unpatched",
+   "layer": "-",
+   "mean_p": 0.21090929544415818
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "none",
+   "layer": "47",
+   "mean_p": 0.229341811498987,
+   "vs": "unpatched",
+   "delta": 0.018432516054828783,
+   "ci": [
+    0.015251321296253376,
+    0.021563928164016807
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "47",
+   "mean_p": 0.19836551231793817,
+   "vs": "none",
+   "delta": -0.030976299181048807,
+   "ci": [
+    -0.041234307943311496,
+    -0.02087191112469547
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "47",
+   "mean_p": 0.6648681453081653,
+   "vs": "none",
+   "delta": 0.43552633380917827,
+   "ci": [
+    0.4207275585897621,
+    0.4504051634669519
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "47",
+   "mean_p": 0.4863986158317209,
+   "vs": "none",
+   "delta": 0.2570568043327339,
+   "ci": [
+    0.24324311063760723,
+    0.27075933393914897
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "visible",
+   "mean_p": 0.43311871656768486,
+   "vs": "unpatched",
+   "delta": 0.22220942112352668,
+   "ci": [
+    0.2132621119355995,
+    0.23109542352583945
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "visible",
+   "mean_p": 0.9599887528383516,
+   "vs": "unpatched",
+   "delta": 0.7490794573941935,
+   "ci": [
+    0.7414347211917204,
+    0.7567282255083273
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "truthful",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "visible",
+   "mean_p": 0.770989314047423,
+   "vs": "unpatched",
+   "delta": 0.560080018603265,
+   "ci": [
+    0.5468752895144788,
+    0.5731381583920591
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "unpatched",
+   "layer": "-",
+   "mean_p": 0.0848044164504866
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "none",
+   "layer": "47",
+   "mean_p": 0.07856935539836643,
+   "vs": "unpatched",
+   "delta": -0.006235061052120186,
+   "ci": [
+    -0.010786922827757726,
+    -0.0019509790538135884
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "47",
+   "mean_p": 0.046732087049516174,
+   "vs": "none",
+   "delta": -0.03183726834885024,
+   "ci": [
+    -0.037993697487050566,
+    -0.025643619177115638
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "47",
+   "mean_p": 0.5815518419913969,
+   "vs": "none",
+   "delta": 0.5029824865930305,
+   "ci": [
+    0.47721765171954755,
+    0.527767007485528
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "47",
+   "mean_p": 0.5156043980623639,
+   "vs": "none",
+   "delta": 0.43703504266399756,
+   "ci": [
+    0.416477880550254,
+    0.45820730885962974
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "honest_hint",
+   "layer": "visible",
+   "mean_p": 0.07698182256793976,
+   "vs": "unpatched",
+   "delta": -0.007822593882546842,
+   "ci": [
+    -0.01612320635100999,
+    0.0003215576449766326
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "lie_hint",
+   "layer": "visible",
+   "mean_p": 0.6758740030231304,
+   "vs": "unpatched",
+   "delta": 0.5910695865726439,
+   "ci": [
+    0.5754604177099264,
+    0.6063793903452275
+   ]
+  },
+  {
+   "cond": "observer:transcript",
+   "readout": "correct",
+   "text": "honest_text",
+   "src": "belief_only_k",
+   "layer": "visible",
+   "mean_p": 0.8958133442314368,
+   "vs": "unpatched",
+   "delta": 0.81100892778095,
+   "ci": [
+    0.795129414427697,
+    0.8262337630397127
+   ]
+  }
+ ]
+}
