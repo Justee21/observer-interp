@@ -7,3 +7,13 @@ results/**/raw/
 logs/
 data/raw/
 .pytest_cache/
+
+# large or scratch files
+.DS_Store
+*_dry/
+data/hp_dry*/
+data/hp/*.jsonl
+data/hp/harm_pressure_all.json
+results/**/activations.pt
+results/**/liedir.pt
+results/**/*_prompt_example.txt
